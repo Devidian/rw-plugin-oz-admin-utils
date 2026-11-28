@@ -43,25 +43,11 @@ public class AdminUtilsPluginInfoStatusProvider implements PluginInfoStatusProvi
                 .replace("PH_INMATE_COUNT", String.valueOf(inmateCount))
                 .replace("PH_SLEEP_ANNOUNCEMENT", String.valueOf(settings.enableSleepAnnouncement))
                 .replace("PH_SPEED_UP_TIME", String.valueOf(settings.enableSpeedUpTime))
-                .replace("PH_EVENT_LOGGING", String.valueOf(eventLoggingEnabled(settings)));
+                .replace("PH_EVENT_LOGGING", String.valueOf(plugin.getPluginByName("OZ - Events") != null));
     }
 
     private I18n t() {
         return I18n.getInstance(plugin);
     }
 
-    private static boolean eventLoggingEnabled(PluginSettings settings) {
-        return settings.discordBlueprintCreateChannelId != 0
-                || settings.discordBlueprintPlaceChannelId != 0
-                || settings.discordPlayerDeathChannelId != 0
-                || settings.discordPlayerStatusChannelId != 0
-                || settings.discordPlayerRemoveObjectChannelId != 0
-                || settings.discordPlayerDestroyObjectChannelId != 0
-                || settings.discordNpcDeathByNonPlayerChannelId != 0
-                || settings.discordMountDeathByPlayerChannelId != 0
-                || settings.discordAnimalDeathByPlayerChannelId != 0
-                || settings.discordSeasonChangeEventChannelId != 0
-                || settings.discordWeatherChangeEventChannelId != 0
-                || settings.discordPlayerTeleportChannelId != 0;
-    }
 }

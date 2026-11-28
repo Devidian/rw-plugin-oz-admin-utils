@@ -83,20 +83,16 @@ public class PluginSettingsTest {
         Files.writeString(directory.resolve("settings.default.json"), "{}");
         Files.writeString(settings, """
                 {"general":{"maxConstructionCountInExternalBlueprints":3,"blueprintAdminExempt":false},
-                 "discord":{"blueprintCreateChannelId":123,"blueprintPlaceChannelId":456}}
+                 "discord":{"blueprintCreateChannelId":"legacy-value","blueprintPlaceChannelId":456}}
                 """);
         PluginSettings pluginSettings = PluginSettings.getInstance();
         pluginSettings.initSettings(settings.toString());
         assertEquals(3, pluginSettings.maxConstructionCountInExternalBlueprints);
         assertFalse(pluginSettings.blueprintAdminExempt);
-        assertEquals(123L, pluginSettings.discordBlueprintCreateChannelId);
-        assertEquals(456L, pluginSettings.discordBlueprintPlaceChannelId);
 
         Files.writeString(settings, "{}");
         pluginSettings.initSettings(settings.toString());
         assertEquals(-1, pluginSettings.maxConstructionCountInExternalBlueprints);
         assertTrue(pluginSettings.blueprintAdminExempt);
-        assertEquals(0L, pluginSettings.discordBlueprintCreateChannelId);
-        assertEquals(0L, pluginSettings.discordBlueprintPlaceChannelId);
     }
 }

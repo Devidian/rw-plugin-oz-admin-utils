@@ -18,4 +18,5 @@ See the [repository index](../README.md) for lifecycle, build and cross-reposito
 
 ## Dependencies
 
+- `rw-plugin-oz-tools/shared-api` — optional administrative audit events through EventBridge. [Call site](../../src/de/omegazirkel/risingworld/AdminUtilsRuntime.java)
 - `rw-plugin-oz-tools/persistence` — cached prison and prisoner storage with final flush. [Call site](../../src/de/omegazirkel/risingworld/AdminUtilsRuntime.java)

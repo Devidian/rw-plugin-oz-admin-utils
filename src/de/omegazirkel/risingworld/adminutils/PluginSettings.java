@@ -16,6 +16,28 @@ import de.omegazirkel.risingworld.tools.settings.JsonSettingsFile;
 import de.omegazirkel.risingworld.tools.settings.SettingsFileEditor;
 
 public class PluginSettings {
+    public final de.omegazirkel.risingworld.tools.settings.EventLogSettings eventLogs =
+            new de.omegazirkel.risingworld.tools.settings.EventLogSettings(
+                    "sleep.normal",
+                    "sleep.accelerated",
+                    "theft.banned",
+                    "theft.kicked",
+                    "theft.killed",
+                    "mount_theft_kick",
+                    "mount_theft_ban",
+                    "player.death",
+                    "player.connected",
+                    "player.disconnected",
+                    "object.removed",
+                    "object.destroyed",
+                    "npc.death",
+                    "npc.mount.killed",
+                    "npc.animal.killed",
+                    "world.season.changed",
+                    "world.weather.changed",
+                    "player.teleport",
+                    "blueprint.created",
+                    "blueprint.placed");
 	private static PluginSettings instance = null;
 
 	private static AdminUtils plugin;
@@ -82,8 +104,6 @@ public class PluginSettings {
 	public short upperSleepTimeHour = 21;
 	public short lowerSleepTimeHour = 7;
 	public boolean enableSpeedUpTime = false;
-	public long discordSleepEventChannelId = 0;
-	public String discordSleepEventThreadTopic = "";
 
 	// Server restart
 	public boolean allowRestart = false;
@@ -94,49 +114,6 @@ public class PluginSettings {
 	public String restartTimes = "00:00";
 	public int forceRestartAfter = 0;
 	public boolean useShutdownNotRestart = false;
-
-	// Discord Settings
-	public long discordTheftReportChannelId = 0;
-	public String discordTheftReportThreadTopic = "";
-	public long discordBlueprintCreateChannelId = 0;
-	public String discordBlueprintCreateThreadTopic = "";
-	public long discordBlueprintPlaceChannelId = 0;
-	public String discordBlueprintPlaceThreadTopic = "";
-
-	// player death
-	public long discordPlayerDeathChannelId = 0;
-	public String discordPlayerDeathThreadTopic = "";
-
-	// player connect and disconnect
-	public long discordPlayerStatusChannelId = 0;
-	public String discordPlayerStatusThreadTopic = "";
-
-	// player remove object
-	public long discordPlayerRemoveObjectChannelId = 0;
-	public String discordPlayerRemoveObjectThreadTopic = "";
-
-	// player destroy object
-	public long discordPlayerDestroyObjectChannelId = 0;
-	public String discordPlayerDestroyObjectThreadTopic = "";
-
-	// npc death
-	public long discordNpcDeathByNonPlayerChannelId = 0;
-	public String discordNpcDeathByNonPlayerThreadTopic = "";
-	public long discordMountDeathByPlayerChannelId = 0;
-	public String discordMountDeathByPlayerThreadTopic = "";
-	public long discordAnimalDeathByPlayerChannelId = 0;
-	public String discordAnimalDeathByPlayerThreadTopic = "";
-
-
-	// season change event
-	public long discordSeasonChangeEventChannelId = 0;
-	public String discordSeasonChangeEventThreadTopic = "";
-	public long discordWeatherChangeEventChannelId = 0;
-	public String discordWeatherChangeEventThreadTopic = "";
-
-	// player teleport
-	public long discordPlayerTeleportChannelId = 0;
-	public String discordPlayerTeleportThreadTopic = "";
 
 	// END Settings
 
@@ -167,6 +144,7 @@ public class PluginSettings {
 			JsonSettingsFile.prepareWorldSettings(settingsFile);
 
 			Properties settings = loadSettings(settingsFile);
+            eventLogs.load(settings::getProperty);
 			if (settings.isEmpty()) {
 				logger().warn(
 						"⚠️ No JSON settings files found. Using default values.");
@@ -243,8 +221,6 @@ public class PluginSettings {
 			upperSleepTimeHour = Short.parseShort(settings.getProperty("upperSleepTimeHour", "21"));
 			lowerSleepTimeHour = Short.parseShort(settings.getProperty("lowerSleepTimeHour", "7"));
 			enableSpeedUpTime = settings.getProperty("enableSpeedUpTime", "false").contentEquals("true");
-			discordSleepEventChannelId = Long.parseLong(settings.getProperty("discordSleepEventChannelId", "0"));
-			discordSleepEventThreadTopic = settings.getProperty("discordSleepEventThreadTopic", "");
 			allowRestart = Boolean.parseBoolean(settings.getProperty("allowRestart", "false"));
 			restartAdminOnly = Boolean.parseBoolean(settings.getProperty("restartAdminOnly", "false"));
 			restartMinimumTime = Math.max(0, Integer.parseInt(settings.getProperty("restartMinimumTime", "86400")));
@@ -253,50 +229,6 @@ public class PluginSettings {
 			restartTimes = settings.getProperty("restartTimes", "00:00");
 			forceRestartAfter = Math.max(0, Integer.parseInt(settings.getProperty("forceRestartAfter", "0")));
 			useShutdownNotRestart = Boolean.parseBoolean(settings.getProperty("useShutdownNotRestart", "false"));
-
-			// discord settings
-			discordTheftReportChannelId = Long.parseLong(settings.getProperty("discordTheftReportChannelId", "0"));
-			discordTheftReportThreadTopic = settings.getProperty("discordTheftReportThreadTopic", "");
-			discordBlueprintCreateChannelId = Long.parseLong(settings.getProperty("discordBlueprintCreateChannelId", "0"));
-			discordBlueprintCreateThreadTopic = settings.getProperty("discordBlueprintCreateThreadTopic", "");
-			discordBlueprintPlaceChannelId = Long.parseLong(settings.getProperty("discordBlueprintPlaceChannelId", "0"));
-			discordBlueprintPlaceThreadTopic = settings.getProperty("discordBlueprintPlaceThreadTopic", "");
-
-			// player death
-			discordPlayerDeathChannelId = Long.parseLong(settings.getProperty("discordPlayerDeathChannelId", "0"));
-			discordPlayerDeathThreadTopic = settings.getProperty("discordPlayerDeathThreadTopic", "");
-			// player connect and disconnect
-			discordPlayerStatusChannelId = Long.parseLong(settings.getProperty("discordPlayerStatusChannelId", "0"));
-			discordPlayerStatusThreadTopic = settings.getProperty("discordPlayerStatusThreadTopic", "");
-			// player remove object
-			discordPlayerRemoveObjectChannelId = Long
-					.parseLong(settings.getProperty("discordPlayerRemoveObjectChannelId", "0"));
-			discordPlayerRemoveObjectThreadTopic = settings.getProperty("discordPlayerRemoveObjectThreadTopic", "");
-			// player destroy object
-			discordPlayerDestroyObjectChannelId = Long
-					.parseLong(settings.getProperty("discordPlayerDestroyObjectChannelId", "0"));
-			discordPlayerDestroyObjectThreadTopic = settings.getProperty("discordPlayerDestroyObjectThreadTopic", "");
-			// npc death
-			discordNpcDeathByNonPlayerChannelId = Long
-					.parseLong(settings.getProperty("discordNpcDeathByNonPlayerChannelId", "0"));
-			discordNpcDeathByNonPlayerThreadTopic = settings.getProperty("discordNpcDeathByNonPlayerThreadTopic", "");
-			discordMountDeathByPlayerChannelId = Long
-					.parseLong(settings.getProperty("discordMountDeathByPlayerChannelId", "0"));
-			discordMountDeathByPlayerThreadTopic = settings.getProperty("discordMountDeathByPlayerThreadTopic", "");
-			discordAnimalDeathByPlayerChannelId = Long
-					.parseLong(settings.getProperty("discordAnimalDeathByPlayerChannelId", "0"));
-			discordAnimalDeathByPlayerThreadTopic = settings.getProperty("discordAnimalDeathByPlayerThreadTopic", "");
-			// season change event
-			discordSeasonChangeEventChannelId = Long
-					.parseLong(settings.getProperty("discordSeasonChangeEventChannelId", "0"));
-			discordSeasonChangeEventThreadTopic = settings.getProperty("discordSeasonChangeEventThreadTopic", "");
-			discordWeatherChangeEventChannelId = Long
-					.parseLong(settings.getProperty("discordWeatherChangeEventChannelId", "0"));
-			discordWeatherChangeEventThreadTopic = settings.getProperty("discordWeatherChangeEventThreadTopic", "");
-			// player teleport
-			discordPlayerTeleportChannelId = Long
-					.parseLong(settings.getProperty("discordPlayerTeleportChannelId", "0"));
-			discordPlayerTeleportThreadTopic = settings.getProperty("discordPlayerTeleportThreadTopic", "");
 
 			logger().info((plugin == null ? "OZAdminUtils" : plugin.getName()) + " Plugin settings loaded");
 			logger().info("Sending welcome message on login is: " + String.valueOf(enableWelcomeMessage));
@@ -312,7 +244,7 @@ public class PluginSettings {
 	}
 
 	public java.util.List<AdminSettingsEntry> adminSettingsEntries() {
-		return java.util.List.of(
+		java.util.List<AdminSettingsEntry> entries = new java.util.ArrayList<>(java.util.List.of(
 				AdminSettingsEntry.group("restart", "Server restart", "Timed and manual server restart settings."),
 				entry("allowRestart", "Allow player restart", "Enables in-game restart commands.", allowRestart,
 						"false", AdminSettingsType.BOOLEAN),
@@ -465,79 +397,9 @@ public class PluginSettings {
 						lowerSleepTimeHour, "7", AdminSettingsType.INTEGER),
 				entry("enableSpeedUpTime", "Speed up time",
 						"Speeds up game time when enough players are sleeping.", enableSpeedUpTime, "false",
-						AdminSettingsType.BOOLEAN),
-				AdminSettingsEntry.group("discordChannels", "Discord channels",
-						"Channel id 0 disables the corresponding event report."),
-				entry("discordSleepEventChannelId", "Sleep Discord channel",
-						"Discord channel id for sleep events; 0 disables Discord sleep messages.",
-						discordSleepEventChannelId, "0", AdminSettingsType.STRING),
-				entry("discordTheftReportChannelId", "Theft report channel",
-						"Discord channel id for theft reports; 0 disables channel-specific routing.",
-						discordTheftReportChannelId, "0", AdminSettingsType.STRING),
-				entry("discordBlueprintCreateChannelId", "Blueprint creation channel",
-						"Discord channel id for blueprint creation; 0 disables reports.",
-						discordBlueprintCreateChannelId, "0", AdminSettingsType.STRING),
-				entry("discordBlueprintPlaceChannelId", "Blueprint placement channel",
-						"Discord channel id for allowed and blocked placement attempts; 0 disables reports.",
-						discordBlueprintPlaceChannelId, "0", AdminSettingsType.STRING),
-				entry("discordPlayerDeathChannelId", "Player death channel",
-						"Discord channel id for player death events.", discordPlayerDeathChannelId, "0",
-						AdminSettingsType.STRING),
-				entry("discordPlayerStatusChannelId", "Player status channel",
-						"Discord channel id for player status events.", discordPlayerStatusChannelId, "0",
-						AdminSettingsType.STRING),
-				entry("discordPlayerRemoveObjectChannelId", "Remove-object channel",
-						"Discord channel id for player remove-object events.", discordPlayerRemoveObjectChannelId, "0",
-						AdminSettingsType.STRING),
-				entry("discordPlayerDestroyObjectChannelId", "Destroy-object channel",
-						"Discord channel id for player destroy-object events.",
-						discordPlayerDestroyObjectChannelId, "0", AdminSettingsType.STRING),
-				entry("discordNpcDeathByNonPlayerChannelId", "NPC non-player death channel",
-						"Discord channel id for non-player NPC death events.",
-						discordNpcDeathByNonPlayerChannelId, "0", AdminSettingsType.STRING),
-				entry("discordMountDeathByPlayerChannelId", "Mount death channel",
-						"Discord channel id for mount death events.", discordMountDeathByPlayerChannelId, "0",
-						AdminSettingsType.STRING),
-				entry("discordAnimalDeathByPlayerChannelId", "Animal death channel",
-						"Discord channel id for animal death events.", discordAnimalDeathByPlayerChannelId, "0",
-						AdminSettingsType.STRING),
-				entry("discordSeasonChangeEventChannelId", "Season change channel",
-						"Discord channel id for season change events.", discordSeasonChangeEventChannelId, "0",
-						AdminSettingsType.STRING),
-				entry("discordWeatherChangeEventChannelId", "Weather change channel",
-						"Discord channel id for weather change events.", discordWeatherChangeEventChannelId, "0",
-						AdminSettingsType.STRING),
-				entry("discordPlayerTeleportChannelId", "Player teleport channel",
-						"Discord channel id for player teleport events.", discordPlayerTeleportChannelId, "0",
-						AdminSettingsType.STRING),
-				entry("discordSleepEventThreadTopic", "Sleep event thread", "Blank uses the plugin display name.",
-						discordSleepEventThreadTopic, "", AdminSettingsType.STRING),
-				entry("discordTheftReportThreadTopic", "Theft report thread", "Blank uses the plugin display name.",
-						discordTheftReportThreadTopic, "", AdminSettingsType.STRING),
-				entry("discordBlueprintCreateThreadTopic", "Blueprint creation thread", "Blank uses the plugin display name.",
-						discordBlueprintCreateThreadTopic, "", AdminSettingsType.STRING),
-				entry("discordBlueprintPlaceThreadTopic", "Blueprint placement thread", "Blank uses the plugin display name.",
-						discordBlueprintPlaceThreadTopic, "", AdminSettingsType.STRING),
-				entry("discordPlayerDeathThreadTopic", "Player death thread", "Blank uses the plugin display name.",
-						discordPlayerDeathThreadTopic, "", AdminSettingsType.STRING),
-				entry("discordPlayerStatusThreadTopic", "Player status thread", "Blank uses the plugin display name.",
-						discordPlayerStatusThreadTopic, "", AdminSettingsType.STRING),
-				entry("discordPlayerRemoveObjectThreadTopic", "Object removal thread", "Blank uses the plugin display name.",
-						discordPlayerRemoveObjectThreadTopic, "", AdminSettingsType.STRING),
-				entry("discordPlayerDestroyObjectThreadTopic", "Object destruction thread", "Blank uses the plugin display name.",
-						discordPlayerDestroyObjectThreadTopic, "", AdminSettingsType.STRING),
-				entry("discordNpcDeathByNonPlayerThreadTopic", "NPC death by non-player thread", "Blank uses the plugin display name.",
-						discordNpcDeathByNonPlayerThreadTopic, "", AdminSettingsType.STRING),
-				entry("discordMountDeathByPlayerThreadTopic", "Mount death by player thread", "Blank uses the plugin display name.",
-						discordMountDeathByPlayerThreadTopic, "", AdminSettingsType.STRING),
-				entry("discordAnimalDeathByPlayerThreadTopic", "Animal death by player thread", "Blank uses the plugin display name.",
-						discordAnimalDeathByPlayerThreadTopic, "", AdminSettingsType.STRING),
-				entry("discordSeasonChangeEventThreadTopic", "Season change thread", "Blank uses the plugin display name.",
-						discordSeasonChangeEventThreadTopic, "", AdminSettingsType.STRING),
-				entry("discordWeatherChangeEventThreadTopic", "Weather change thread", "Blank uses the plugin display name.",
-						discordWeatherChangeEventThreadTopic, "", AdminSettingsType.STRING),
-				entry("discordPlayerTeleportThreadTopic", "Player teleport thread", "Blank uses the plugin display name.",
-						discordPlayerTeleportThreadTopic, "", AdminSettingsType.STRING));
+						AdminSettingsType.BOOLEAN)));
+            entries.addAll(eventLogs.entries(settingsPath()));
+            return entries;
 	}
 
 	static int clampMapGenChunkScanRadius(int radius) {

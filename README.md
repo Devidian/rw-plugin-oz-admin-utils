@@ -1,7 +1,5 @@
 # Server administration utilities plugin for rising world
 
-Configured administrative Discord event reports continue when a player declines optional Discord chat permission. These reports use the server-local `DBID #…` label instead of the player's name; channel IDs and topic settings still control which reports are sent. DBIDs are pseudonymous and server operators remain responsible for event scope and recipient access.
-
 **Build baseline:** JDK 25 (`--release 25`) and the bundled Rising World PluginAPI 0.9.3.2 JAR.
 
 Collection of utilities to help server admins to manage their servers (logging, anti griefer, etc)
@@ -22,14 +20,11 @@ this recording began have no matching entry and are treated as external when che
 error blocks a placement that needs an origin check.
 At startup, Admin Utils checks that the runtime PluginAPI provides all blueprint count and hash
 methods on both events. If any are missing, it logs a warning and disables provenance recording,
-origin checks, and blueprint Discord reports; the existing play-hour rule remains active.
+origin checks, and blueprint event reports; the existing play-hour rule remains active.
 
 `blueprintAdminExempt=true` lets admins bypass both the play-hour and origin rules; set it to
 `false` to enforce both rules for admins too. Rejected placements show a localized native error
-dialog. Optional `discord.blueprintCreateChannelId` and `discord.blueprintPlaceChannelId` send
-creation and allowed/blocked placement details. Their matching `ThreadTopic` settings use the
-existing Discord thread routing; channel ID `0` disables a report. Discord event
-channel IDs appear in one admin settings group. Attempts to interact with or leash protected NPCs are
+dialog. Blueprint creation and placement decisions are available in OZ Events. Attempts to interact with or leash protected NPCs are
 cancelled; the first attempt warns, attempts two through five warn and hurt,
 and each sixth attempt leads to a real-time prison sentence. The first is ten
 minutes, and each later sentence grows by ten minutes. Escalation state is
@@ -75,7 +70,7 @@ The feature is disabled by default, so updating the plugin does not change mount
 If players go to bed during night time (default 21:00-7:00) all players will receive an announcement.
 Players that are idle for a while can optionally be kicked.
 If `enableSpeedUpTime=true`, the server speeds up game time once at least 50% of online players are sleeping and returns to the previous game speed after the sleep window ends.
-Sleep start and speed reset messages can also be forwarded to Discord with `discordSleepEventChannelId`.
+Sleep start and speed reset are available in OZ Events.
 
 ## Commands
 
@@ -238,10 +233,19 @@ its backup remains supported. Updating the package does not delete old files
 already present on the server. Use `mvn clean package` for a fresh local
 package; ZIP assembly also excludes stale legacy settings and translations.
 
-## Discord event threads
-
-Existing Discord event channel IDs remain in effect. Each route also accepts an optional thread topic: `discordSleepEventThreadTopic`, `discordTheftReportThreadTopic`, `discordPlayerDeathThreadTopic`, `discordPlayerStatusThreadTopic`, `discordPlayerRemoveObjectThreadTopic`, `discordPlayerDestroyObjectThreadTopic`, `discordNpcDeathByNonPlayerThreadTopic`, `discordMountDeathByPlayerThreadTopic`, `discordAnimalDeathByPlayerThreadTopic`, `discordSeasonChangeEventThreadTopic`, `discordWeatherChangeEventThreadTopic`, and `discordPlayerTeleportThreadTopic` for Admin Utils event routes. Leave a topic blank to use the plugin display name from `plugin.yml`. Matching topics in the same parent channel share one thread. Topic routing requires compatible OZ Tools and Discord Connect with the bot enabled; an older Discord Connect logs a failure and does not send the event to the parent channel. Install OZ Tools, then Discord Connect, then this plugin.
-
 ## Maintenance
 
 Sleep restores only a speed still owned by its active session. Shutdown logs cached prison write failures and continues other cleanup.
+
+## OZ Events integration
+
+Event reports use the optional OZ Events provider. Install OZ Tools 0.31.0 or later before installing this plugin.
+Gameplay continues when OZ Events is absent. Legacy Discord event channel and thread settings in existing world settings files are ignored. Configure the event language, retention and
+optional Discord forwarding in OZ Events. Forwarding is disabled by default and
+legacy settings do not enable it. Discord Connect 0.25.2 or later provides the optional threaded transport.
+
+The Events settings list lets server administrators enable or disable each event code.
+All event codes are enabled when no setting exists. These switches control event
+reporting independently of gameplay and local operational logging.
+
+Discord Connect retains its dedicated restart commands and restart-status integration.

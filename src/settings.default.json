@@ -1,4 +1,88 @@
 {
+  "eventLogs": {
+    "sleep": {
+      "normal": {
+        "enabled": true
+      },
+      "accelerated": {
+        "enabled": true
+      }
+    },
+    "theft": {
+      "banned": {
+        "enabled": true
+      },
+      "kicked": {
+        "enabled": true
+      },
+      "killed": {
+        "enabled": true
+      }
+    },
+    "mount_theft_kick": {
+      "enabled": true
+    },
+    "mount_theft_ban": {
+      "enabled": true
+    },
+    "player": {
+      "death": {
+        "enabled": true
+      },
+      "connected": {
+        "enabled": true
+      },
+      "disconnected": {
+        "enabled": true
+      },
+      "teleport": {
+        "enabled": true
+      }
+    },
+    "object": {
+      "removed": {
+        "enabled": true
+      },
+      "destroyed": {
+        "enabled": true
+      }
+    },
+    "npc": {
+      "death": {
+        "enabled": true
+      },
+      "mount": {
+        "killed": {
+          "enabled": true
+        }
+      },
+      "animal": {
+        "killed": {
+          "enabled": true
+        }
+      }
+    },
+    "world": {
+      "season": {
+        "changed": {
+          "enabled": true
+        }
+      },
+      "weather": {
+        "changed": {
+          "enabled": true
+        }
+      }
+    },
+    "blueprint": {
+      "created": {
+        "enabled": true
+      },
+      "placed": {
+        "enabled": true
+      }
+    }
+  },
   "general": {
     "newPlayerInfo": {
       "enabled": false,
@@ -60,35 +144,5 @@
     "playerData": true,
     "serverConfig": true,
     "worldAreas": true
-  },
-  "discord": {
-    "sleepEventChannelId": 0,
-    "theftReportChannelId": 0,
-    "blueprintCreateChannelId": 0,
-    "blueprintPlaceChannelId": 0,
-    "playerDeathChannelId": 0,
-    "playerStatusChannelId": 0,
-    "playerRemoveObjectChannelId": 0,
-    "playerDestroyObjectChannelId": 0,
-    "npcDeathByNonPlayerChannelId": 0,
-    "mountDeathByPlayerChannelId": 0,
-    "animalDeathByPlayerChannelId": 0,
-    "seasonChangeEventChannelId": 0,
-    "weatherChangeEventChannelId": 0,
-    "playerTeleportChannelId": 0,
-    "sleepEventThreadTopic": "",
-    "theftReportThreadTopic": "",
-    "blueprintCreateThreadTopic": "",
-    "blueprintPlaceThreadTopic": "",
-    "playerDeathThreadTopic": "",
-    "playerStatusThreadTopic": "",
-    "playerRemoveObjectThreadTopic": "",
-    "playerDestroyObjectThreadTopic": "",
-    "npcDeathByNonPlayerThreadTopic": "",
-    "mountDeathByPlayerThreadTopic": "",
-    "animalDeathByPlayerThreadTopic": "",
-    "seasonChangeEventThreadTopic": "",
-    "weatherChangeEventThreadTopic": "",
-    "playerTeleportThreadTopic": ""
   }
 }

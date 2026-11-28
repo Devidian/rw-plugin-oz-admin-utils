@@ -46,14 +46,11 @@ public final class BlueprintService {
             }
             return;
         }
-        if (settings.discordBlueprintCreateChannelId != 0) {
-            String message = i18n.get("tc.event.blueprint.created", DiscordConnect.botLang())
-                    .replace("PH_PLAYER", discordPlayerLabel(player))
-                    .replace("PH_DBID", Integer.toString(player.getDbID()))
-                    .replace("PH_DETAILS", details(signature, event.getSize(), event.getPosition()));
-            DiscordConnect.sendDiscordMessage(message, settings.discordBlueprintCreateChannelId, null,
-                    settings.discordBlueprintCreateThreadTopic);
-        }
+        settings.eventLogs.publish("blueprint.created", () -> de.omegazirkel.risingworld.tools.bridge.AuditEvent.create(player,
+                de.omegazirkel.risingworld.tools.bridge.EventMessage.localized(i18n, "tc.event.blueprint.created", java.util.Map.of(
+                        "PH_PLAYER", player.getName(), "PH_DBID", "-",
+                        "PH_DETAILS", details(signature, event.getSize(), event.getPosition()))),
+                "blueprint.created", "oz-admin-utils", "blueprints"));
     }
 
     public void onPlace(PlayerPlaceBlueprintEvent event) {
@@ -113,18 +110,12 @@ public final class BlueprintService {
     }
 
     private void reportPlace(PlayerPlaceBlueprintEvent event, Player player, Signature signature, Decision decision) {
-        if (settings.discordBlueprintPlaceChannelId == 0) return;
-        String language = DiscordConnect.botLang();
-        String result = i18n.get("tc.event.blueprint.result." + decision.name().toLowerCase(), language);
-        String message = i18n.get("tc.event.blueprint.placed", language)
-                .replace("PH_PLAYER", discordPlayerLabel(player))
-                .replace("PH_DBID", Integer.toString(player.getDbID()))
-                .replace("PH_RESULT", result)
-                .replace("PH_BLUEPRINT_ID", Long.toString(event.getBlueprintID()))
-                .replace("PH_CREATOR", "unknown")
-                .replace("PH_DETAILS", details(signature, event.getSize(), event.getPosition()));
-        DiscordConnect.sendDiscordMessage(message, settings.discordBlueprintPlaceChannelId, null,
-                settings.discordBlueprintPlaceThreadTopic);
+        settings.eventLogs.publish("blueprint.placed", () -> de.omegazirkel.risingworld.tools.bridge.AuditEvent.create(player,
+                de.omegazirkel.risingworld.tools.bridge.EventMessage.localized(i18n, "tc.event.blueprint.placed", java.util.Map.of(
+                        "PH_PLAYER", player.getName(), "PH_DBID", "-", "PH_RESULT", decision.name(),
+                        "PH_BLUEPRINT_ID", Long.toString(event.getBlueprintID()), "PH_CREATOR", "-",
+                        "PH_DETAILS", details(signature, event.getSize(), event.getPosition()))),
+                "blueprint.placed", "oz-admin-utils", "blueprints"));
     }
 
     private static String details(Signature signature, Object size, Object position) {

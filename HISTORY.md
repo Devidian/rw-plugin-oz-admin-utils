@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## [0.17.0] - 2026-11-28 | OZ Events integration
+
+- Administrative events for players, world changes, blueprints and theft are available through OZ Events. Each event type can be enabled individually. Existing Discord event routing settings are ignored. Dedicated Discord restart integration remains available.
+- Requires OZ Tools 0.31.0 or later. OZ Events is optional.
+
 ## [0.16.1] - 2026-11-27 | OZ Admin Utils sleep and cache reliability
 
 - Sleep restores the original clock speed only when the active sleep session still owns it. Waking one of several sleeping players keeps the session active when appropriate.

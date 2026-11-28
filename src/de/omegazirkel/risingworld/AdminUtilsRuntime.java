@@ -52,6 +52,9 @@ import de.omegazirkel.risingworld.adminutils.exports.AdminUtilsServerConfigExpor
 import de.omegazirkel.risingworld.tools.AreaUtils;
 import de.omegazirkel.risingworld.tools.Colors;
 import de.omegazirkel.risingworld.tools.I18n;
+import de.omegazirkel.risingworld.tools.bridge.AuditEvent;
+import de.omegazirkel.risingworld.tools.bridge.EventBridge;
+import de.omegazirkel.risingworld.tools.bridge.EventMessage;
 import de.omegazirkel.risingworld.tools.OZLogger;
 import de.omegazirkel.risingworld.tools.PlayerSettings;
 import de.omegazirkel.risingworld.tools.db.SQLiteConnectionFactory;
@@ -253,7 +256,7 @@ class AdminUtilsRuntime extends Plugin {
 			logger().error("Failed to initialize blueprint provenance: " + ex.getMessage());
 		}
 		if (!blueprintSignaturesAvailable) {
-			logger().warn("Blueprint provenance and Discord reports disabled: runtime PluginAPI lacks blueprint signature methods; play-hour rule remains active");
+			logger().warn("Blueprint provenance reporting disabled: runtime PluginAPI lacks blueprint signature methods; play-hour rule remains active");
 		}
 		blueprintService = new BlueprintService(blueprintStore, s, t, logger(), blueprintSignaturesAvailable);
 		initLivePlayerPositionCapture();
@@ -826,10 +829,9 @@ class AdminUtilsRuntime extends Plugin {
 		for (Player p : Server.getAllPlayers()) {
 			p.sendTextMessage(t().get("tc.sleep.time.speed.normal", p));
 		}
-		if (s.discordSleepEventChannelId != 0)
-			DiscordConnect.sendDiscordMessage(
-					t().get("tc.sleep.time.speed.normal", DiscordConnect.botLang()),
-					s.discordSleepEventChannelId, null, s.discordSleepEventThreadTopic);
+		s.eventLogs.publish("sleep.normal", () -> AuditEvent.create(null,
+                    EventMessage.localized(t(), "tc.sleep.time.speed.normal", java.util.Map.of()),
+                    "sleep.normal", "oz-admin-utils", "world"));
 	}
 
 	private short getSleepingPlayerCount() {
@@ -865,10 +867,9 @@ class AdminUtilsRuntime extends Plugin {
 			for (Player p : allPlayers) {
 				p.sendTextMessage(t().get("tc.sleep.time.speed.up", p));
 			}
-			if (s.discordSleepEventChannelId != 0)
-				DiscordConnect.sendDiscordMessage(
-						t().get("tc.sleep.time.speed.up", DiscordConnect.botLang()),
-						s.discordSleepEventChannelId, null, s.discordSleepEventThreadTopic);
+			s.eventLogs.publish("sleep.accelerated", () -> AuditEvent.create(null,
+                    EventMessage.localized(t(), "tc.sleep.time.speed.up", java.util.Map.of()),
+                    "sleep.accelerated", "oz-admin-utils", "world"));
 		}
 
 	}
@@ -1025,10 +1026,12 @@ class AdminUtilsRuntime extends Plugin {
 				}
 
 				player.ban(t().get("TC_THEFT_BAN_" + playerTheftKicked.toString(), player), durationSeconds);
-				if (canReportAdministrativeEvent(player)) DiscordConnect.sendDiscordTheftReport(
-						t().get("TC_THEFT_BANNED_" + playerTheftKicked.toString(), DiscordConnect.botLang())
-								.replace("PH_PLAYER_NAME", discordEventPlayerLabel(player))
-								.replace("PH_MOUNT_NAME", mount.getName()));
+                String theftEventKey = "TC_THEFT_BANNED_" + playerTheftKicked;
+				s.eventLogs.publish("theft.banned", () -> AuditEvent.create(player,
+                EventMessage.localized(t, theftEventKey, java.util.Map.of(
+                    "PH_PLAYER_NAME", player.getName(),
+                    "PH_MOUNT_NAME", String.valueOf(mount.getName()))),
+                "theft.banned", "oz-admin-utils", "theft"));
 				for (Player p : Server.getAllPlayers()) {
 					p.sendTextMessage(t().get("TC_THEFT_BANNED_" + playerTheftKicked.toString(), p)
 							.replace("PH_PLAYER_NAME", player.getName())
@@ -1043,9 +1046,11 @@ class AdminUtilsRuntime extends Plugin {
 				}
 
 				player.kick(t().get("tc.theft.kick", player));
-				if (canReportAdministrativeEvent(player)) DiscordConnect.sendDiscordTheftReport(t().get("tc.theft.kicked", DiscordConnect.botLang())
-						.replace("PH_PLAYER_NAME", discordEventPlayerLabel(player))
-						.replace("PH_MOUNT_NAME", mount.getName()));
+				s.eventLogs.publish("theft.kicked", () -> AuditEvent.create(player,
+                EventMessage.localized(t, "tc.theft.kicked", java.util.Map.of(
+                    "PH_PLAYER_NAME", player.getName(),
+                    "PH_MOUNT_NAME", String.valueOf(mount.getName()))),
+                "theft.kicked", "oz-admin-utils", "theft"));
 				for (Player p : Server.getAllPlayers()) {
 					p.sendTextMessage(t().get("tc.theft.kicked", p)
 							.replace("PH_PLAYER_NAME", player.getName())
@@ -1064,9 +1069,11 @@ class AdminUtilsRuntime extends Plugin {
 			player.addDamage(5 * playerTheftAttempt);
 		if (playerTheftAttempt > 5) {
 			player.kill();
-			if (canReportAdministrativeEvent(player)) DiscordConnect.sendDiscordTheftReport(t().get("tc.theft.kill", DiscordConnect.botLang())
-					.replace("PH_PLAYER_NAME", discordEventPlayerLabel(player))
-					.replace("PH_MOUNT_NAME", mount.getName()));
+			s.eventLogs.publish("theft.killed", () -> AuditEvent.create(player,
+                EventMessage.localized(t, "tc.theft.kill", java.util.Map.of(
+                    "PH_PLAYER_NAME", player.getName(),
+                    "PH_MOUNT_NAME", String.valueOf(mount.getName()))),
+                "theft.killed", "oz-admin-utils", "theft"));
 			// loop all player
 			for (Player p : Server.getAllPlayers()) {
 				p.sendTextMessage(t().get("tc.theft.kill", p)
@@ -1111,10 +1118,13 @@ class AdminUtilsRuntime extends Plugin {
 		}
 
 		String prisonName = result.prison == null ? "-" : result.prison.name;
-		if (canReportAdministrativeEvent(player)) DiscordConnect.sendDiscordTheftReport(t().get(messageKey, DiscordConnect.botLang())
-				.replace("PH_PLAYER_NAME", discordEventPlayerLabel(player))
-				.replace("PH_MOUNT_NAME", mount.getName())
-				.replace("PH_PRISON_NAME", prisonName));
+		s.eventLogs.publish(reason.startsWith("MOUNT_THEFT_BAN_") ? "mount_theft_ban"
+                : reason.toLowerCase(java.util.Locale.ROOT), () -> AuditEvent.create(player,
+                EventMessage.localized(t, messageKey, java.util.Map.of(
+                    "PH_PLAYER_NAME", player.getName(),
+                    "PH_MOUNT_NAME", String.valueOf(mount.getName()),
+                    "PH_PRISON_NAME", prisonName)),
+                reason.toLowerCase(java.util.Locale.ROOT), "oz-admin-utils", "theft"));
 		for (Player p : Server.getAllPlayers()) {
 			p.sendTextMessage(t().get(messageKey, p)
 					.replace("PH_PLAYER_NAME", player.getName())
@@ -1343,10 +1353,6 @@ class AdminUtilsRuntime extends Plugin {
 
 	// Event tracking (previously handled in DiscordConnect)
 
-	private boolean canReportAdministrativeEvent(Player player) {
-		return player != null;
-	}
-
 	private String discordEventPlayerLabel(Player player) {
 		return de.omegazirkel.risingworld.tools.ExternalDataConsent.isGranted(player,
 				de.omegazirkel.risingworld.tools.ExternalDataConsent.Purpose.DISCORD)
@@ -1354,19 +1360,16 @@ class AdminUtilsRuntime extends Plugin {
 	}
 
 	public void onPlayerDeath(PlayerDeathEvent event) {
-		if (s.discordPlayerDeathChannelId == 0) {
-			return;
-		}
 		Player player = event.getPlayer();
 		String message = t.get("tc.event.player.death", DiscordConnect.botLang())
 				.replace("PH_PLAYER", discordEventPlayerLabel(player))
 				.replace("PH_CAUSE", playerDeathCause(event))
 				.replace("PH_LOCATION", event.getDeathPosition().toString().replaceAll("[,()]", ""));
 
-		if (s.discordPlayerDeathChannelId != 0)
-			eventLogger().info(message);
-		if (s.discordPlayerDeathChannelId != 0 && canReportAdministrativeEvent(player))
-			DiscordConnect.sendDiscordMessage(message, s.discordPlayerDeathChannelId, null, s.discordPlayerDeathThreadTopic);
+		eventLogger().debug(message);
+		s.eventLogs.publish("player.death", () -> AuditEvent.create(player,
+                EventMessage.localized(t, "tc.event.player.death", java.util.Map.of("PH_PLAYER", player.getName(), "PH_CAUSE", playerDeathCause(event), "PH_LOCATION", event.getDeathPosition().toString().replaceAll("[,()]", ""))),
+                "player.death", "oz-admin-utils", "player"));
 	}
 
 	private String playerDeathCause(PlayerDeathEvent event) {
@@ -1380,15 +1383,12 @@ class AdminUtilsRuntime extends Plugin {
 
 	public void onPlayerConnect(PlayerConnectEvent event) {
 		Player player = event.getPlayer();
-		if (s.discordPlayerStatusChannelId != 0)
-			eventLogger().info("Player " + player.getName() + " connected at "
+		eventLogger().debug("Player " + player.getName() + " connected at "
 					+ player.getPosition().toString().replaceAll("[,()]", ""));
 
-		if (s.discordPlayerStatusChannelId != 0 && canReportAdministrativeEvent(player))
-			DiscordConnect.sendDiscordMessage(
-					t.get("tc.event.player.connected", DiscordConnect.botLang())
-							.replace("PH_PLAYER", discordEventPlayerLabel(player)),
-					s.discordPlayerStatusChannelId, null, s.discordPlayerStatusThreadTopic);
+		s.eventLogs.publish("player.connected", () -> AuditEvent.create(player,
+                EventMessage.localized(t, "tc.event.player.connected", java.util.Map.of("PH_PLAYER", player.getName())),
+                "player.connected", "oz-admin-utils", "player"));
 
 		if (prisonReleaseService != null) {
 			this.executeDelayed(1, () -> {
@@ -1405,16 +1405,11 @@ class AdminUtilsRuntime extends Plugin {
 		Player player = event.getPlayer();
 		recentProtectedNpcAttempts.remove(player.getDbID());
 		PrisonSentenceOverlay.hide(player);
-		if (s.discordPlayerStatusChannelId != 0) {
-			eventLogger().info("Player " + player.getName() + " disconnected at "
+		eventLogger().debug("Player " + player.getName() + " disconnected at "
 					+ player.getPosition().toString().replaceAll("[,()]", ""));
-		}
-		if (s.discordPlayerStatusChannelId != 0 && canReportAdministrativeEvent(player)) {
-			DiscordConnect.sendDiscordMessage(
-					t.get("tc.event.player.disconnected", DiscordConnect.botLang())
-							.replace("PH_PLAYER", discordEventPlayerLabel(player)),
-					s.discordPlayerStatusChannelId, null, s.discordPlayerStatusThreadTopic);
-		}
+		s.eventLogs.publish("player.disconnected", () -> AuditEvent.create(player,
+                EventMessage.localized(t, "tc.event.player.disconnected", java.util.Map.of("PH_PLAYER", player.getName())),
+                "player.disconnected", "oz-admin-utils", "player"));
 		executeDelayed(1, this::publishPlayerStatus);
 	}
 
@@ -1434,10 +1429,10 @@ class AdminUtilsRuntime extends Plugin {
 				.replace("PH_LOCATION", player.getPosition().toString().replaceAll("[,()]", ""))
 				.replace("PH_MAP_COORDINATES", posMap);
 
-		if (s.discordPlayerRemoveObjectChannelId != 0)
-			eventLogger().info(msg);
-		if (s.discordPlayerRemoveObjectChannelId != 0 && canReportAdministrativeEvent(player))
-			DiscordConnect.sendDiscordMessage(msg, s.discordPlayerRemoveObjectChannelId, null, s.discordPlayerRemoveObjectThreadTopic);
+		eventLogger().debug(msg);
+		s.eventLogs.publish("object.removed", () -> AuditEvent.create(player,
+                EventMessage.localized(t, "tc.event.object.remove", java.util.Map.of("PH_PLAYER", player.getName(), "PH_OBJECT_NAME", name, "PH_LOCATION", player.getPosition().toString().replaceAll("[,()]", ""), "PH_MAP_COORDINATES", posMap)),
+                "object.removed", "oz-admin-utils", "objects"));
 	}
 
 	public void onPlayerDestroyObject(PlayerDestroyObjectEvent event) {
@@ -1454,10 +1449,10 @@ class AdminUtilsRuntime extends Plugin {
 				.replace("PH_OBJECT_NAME", name)
 				.replace("PH_LOCATION", player.getPosition().toString().replaceAll("[,()]", ""))
 				.replace("PH_MAP_COORDINATES", posMap);
-		if (s.discordPlayerDestroyObjectChannelId != 0)
-			eventLogger().warn(msg);
-		if (s.discordPlayerDestroyObjectChannelId != 0 && canReportAdministrativeEvent(player))
-			DiscordConnect.sendDiscordMessage(msg, s.discordPlayerDestroyObjectChannelId, null, s.discordPlayerDestroyObjectThreadTopic);
+		eventLogger().debug(msg);
+		s.eventLogs.publish("object.destroyed", () -> AuditEvent.create(player,
+                EventMessage.localized(t, "tc.event.object.destroy", java.util.Map.of("PH_PLAYER", player.getName(), "PH_OBJECT_NAME", name, "PH_LOCATION", player.getPosition().toString().replaceAll("[,()]", ""), "PH_MAP_COORDINATES", posMap)),
+                "object.destroyed", "oz-admin-utils", "objects"));
 	}
 
 	public void onNpcDeath(NpcDeathEvent event) {
@@ -1480,16 +1475,11 @@ class AdminUtilsRuntime extends Plugin {
 		boolean isAggressive = npc.getDefinition().behaviour.compareTo(Behaviour.Aggressive) == 0;
 
 		if (event.getCause() != NpcDeathEvent.Cause.KilledByPlayer) {
-			if (s.discordNpcDeathByNonPlayerChannelId != 0) {
-				eventLogger().debug(
-						"NPC <" + replacementNPCNameString + "> <" + replacementNPCClassString + "> died from "
-								+ event.getCause() + " at "
-								 + replacementLocatioString + " (" + replacementMapCoordinates + ")");
-				DiscordConnect.sendDiscordMessage(t.get("tc.event.kill.npc", DiscordConnect.botLang())
-						.replace("PH_NPC_NAME", replacementNPCNameString)
-						.replace("PH_CAUSE", event.getCause().toString()),
-						s.discordNpcDeathByNonPlayerChannelId, null, s.discordNpcDeathByNonPlayerThreadTopic);
-			}
+			s.eventLogs.publish("npc.death", () -> AuditEvent.create(null,
+                EventMessage.localized(t, "tc.event.kill.npc", java.util.Map.of(
+                    "PH_NPC_NAME", replacementNPCNameString,
+                    "PH_CAUSE", event.getCause().toString())),
+                "npc.death", "oz-admin-utils", "npc"));
 			return;
 		}
 		Player player = (Player) event.getKiller();
@@ -1502,10 +1492,10 @@ class AdminUtilsRuntime extends Plugin {
 					.replace("PH_NPC_CLASS", replacementNPCClassString)
 					.replace("PH_LOCATION", replacementLocatioString)
 					.replace("PH_MAP_COORDINATES", replacementMapCoordinates);
-			if (s.discordMountDeathByPlayerChannelId != 0)
-				eventLogger().warn(msg);
-			if (s.discordMountDeathByPlayerChannelId != 0 && canReportAdministrativeEvent(player))
-				DiscordConnect.sendDiscordMessage(msg, s.discordMountDeathByPlayerChannelId, null, s.discordMountDeathByPlayerThreadTopic);
+			eventLogger().debug(msg);
+			s.eventLogs.publish("npc.mount.killed", () -> AuditEvent.create(player,
+                EventMessage.localized(t, "tc.event.kill.mount", java.util.Map.of("PH_PLAYER", player.getName(), "PH_NPC_NAME", replacementNPCNameString, "PH_NPC_CLASS", replacementNPCClassString, "PH_LOCATION", replacementLocatioString, "PH_MAP_COORDINATES", replacementMapCoordinates)),
+                "npc.mount.killed", "oz-admin-utils", "npc"));
 			return;
 		} else if (isAnimal && !isAggressive) {
 			// Non agressive animal was killed
@@ -1515,10 +1505,10 @@ class AdminUtilsRuntime extends Plugin {
 					.replace("PH_NPC_CLASS", replacementNPCClassString)
 					.replace("PH_LOCATION", replacementLocatioString)
 					.replace("PH_MAP_COORDINATES", replacementMapCoordinates);
-			if (s.discordAnimalDeathByPlayerChannelId != 0)
-				eventLogger().warn(msg);
-			if (s.discordAnimalDeathByPlayerChannelId != 0 && canReportAdministrativeEvent(player))
-				DiscordConnect.sendDiscordMessage(msg, s.discordAnimalDeathByPlayerChannelId, null, s.discordAnimalDeathByPlayerThreadTopic);
+			eventLogger().debug(msg);
+			s.eventLogs.publish("npc.animal.killed", () -> AuditEvent.create(player,
+                EventMessage.localized(t, "tc.event.kill.animal", java.util.Map.of("PH_PLAYER", player.getName(), "PH_NPC_NAME", replacementNPCNameString, "PH_NPC_CLASS", replacementNPCClassString, "PH_LOCATION", replacementLocatioString, "PH_MAP_COORDINATES", replacementMapCoordinates)),
+                "npc.animal.killed", "oz-admin-utils", "npc"));
 			return;
 		}
 
@@ -1532,11 +1522,13 @@ class AdminUtilsRuntime extends Plugin {
 		String message = t.get("tc.event.season.change", DiscordConnect.botLang())
 				.replace("PH_SEASON_FROM", season)
 				.replace("PH_SEASON_TO", seasonTo);
-		if (s.discordSeasonChangeEventChannelId != 0)
-			eventLogger().info(message);
+		eventLogger().debug(message);
 
-		if (s.discordSeasonChangeEventChannelId != 0)
-			DiscordConnect.sendDiscordMessage(message, s.discordSeasonChangeEventChannelId, null, s.discordSeasonChangeEventThreadTopic);
+		s.eventLogs.publish("world.season.changed", () -> AuditEvent.create(null,
+                EventMessage.localizedWithMessages(t, "tc.event.season.change", java.util.Map.of(
+                        "PH_SEASON_FROM", EventMessage.localized(t, "TC_SEASON_" + Server.getCurrentSeason().toString().toUpperCase(), java.util.Map.of()),
+                        "PH_SEASON_TO", EventMessage.localized(t, "TC_SEASON_" + event.getSeason().toString().toUpperCase(), java.util.Map.of()))),
+                "world.season.changed", "oz-admin-utils", "world"));
 	}
 
 	public void onWeatherChange(WeatherChangeEvent event) {
@@ -1551,11 +1543,13 @@ class AdminUtilsRuntime extends Plugin {
 				.replace("PH_WEATHER_TO",
 						t.get("TC_WEATHER_" + nextWeatherName.toUpperCase(), DiscordConnect.botLang()));
 
-		if (s.discordWeatherChangeEventChannelId != 0)
-			eventLogger().info(message);
+		eventLogger().debug(message);
 
-		if (s.discordWeatherChangeEventChannelId != 0)
-			DiscordConnect.sendDiscordMessage(message, s.discordWeatherChangeEventChannelId, null, s.discordWeatherChangeEventThreadTopic);
+		s.eventLogs.publish("world.weather.changed", () -> AuditEvent.create(null,
+                EventMessage.localizedWithMessages(t, "tc.event.weather.change", java.util.Map.of(
+                        "PH_WEATHER_FROM", EventMessage.localized(t, "TC_WEATHER_" + currentWeatherName.toUpperCase(), java.util.Map.of()),
+                        "PH_WEATHER_TO", EventMessage.localized(t, "TC_WEATHER_" + nextWeatherName.toUpperCase(), java.util.Map.of()))),
+                "world.weather.changed", "oz-admin-utils", "world"));
 	}
 
 	public void onPlayerTeleport(PlayerTeleportEvent event) {
@@ -1565,10 +1559,10 @@ class AdminUtilsRuntime extends Plugin {
 				.replace("PH_PLAYER", discordEventPlayerLabel(player))
 				.replace("PH_LOCATION", player.getPosition().toString().replaceAll("[,()]", ""));
 
-		if (s.discordPlayerTeleportChannelId != 0)
-			eventLogger().info(message);
-		if (s.discordPlayerTeleportChannelId != 0 && canReportAdministrativeEvent(player))
-			DiscordConnect.sendDiscordMessage(message, s.discordPlayerTeleportChannelId, null, s.discordPlayerTeleportThreadTopic);
+		eventLogger().debug(message);
+		s.eventLogs.publish("player.teleport", () -> AuditEvent.create(player,
+                EventMessage.localized(t, "tc.event.player.teleport", java.util.Map.of("PH_PLAYER", player.getName(), "PH_LOCATION", player.getPosition().toString().replaceAll("[,()]", ""))),
+                "player.teleport", "oz-admin-utils", "player"));
 	}
 
 }

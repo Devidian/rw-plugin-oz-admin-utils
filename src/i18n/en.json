@@ -18,7 +18,7 @@
         "info": {
           "panel": {
             "info": "\u003cb\u003ePH_PLUGIN_NAME\u003c/b\u003e\nVersion: PH_VERSION\nCommand: /PH_PLUGIN_CMD\n\nAdmin Utils owns operational safety workflows such as mount protection, prison moderation, sleep handling, and event logging.",
-            "status": "\u003cb\u003eAdmin Utils status\u003c/b\u003e\nMount ownership: PH_MOUNT_OWNERSHIP\nTheft punishment: PH_THEFT_PUNISHMENT\nPrison enabled: PH_PRISON_ENABLED\nPrisons: PH_PRISON_COUNT\nInmates: PH_INMATE_COUNT\nSleep announcements: PH_SLEEP_ANNOUNCEMENT\nTime speed-up: PH_SPEED_UP_TIME\nEvent logging: PH_EVENT_LOGGING"
+            "status": "\u003cb\u003eAdmin Utils status\u003c/b\u003e\nMount ownership: PH_MOUNT_OWNERSHIP\nTheft punishment: PH_THEFT_PUNISHMENT\nPrison enabled: PH_PRISON_ENABLED\nPrisons: PH_PRISON_COUNT\nInmates: PH_INMATE_COUNT\nSleep announcements: PH_SLEEP_ANNOUNCEMENT\nTime speed-up: PH_SPEED_UP_TIME\nOZ Events available: PH_EVENT_LOGGING"
           }
         }
       }
@@ -201,6 +201,92 @@
       }
     },
     "setting": {
+      "eventlogs": {
+        "label": "Event logs",
+        "desc": "Choose which events this plugin reports.",
+        "sleep": {
+          "normal": {
+            "label": "Normal time speed"
+          },
+          "accelerated": {
+            "label": "Accelerated time"
+          }
+        },
+        "theft": {
+          "banned": {
+            "label": "Theft ban"
+          },
+          "kicked": {
+            "label": "Theft kick"
+          },
+          "killed": {
+            "label": "Theft death"
+          }
+        },
+        "mount_theft_ban": {
+          "label": "Prison instead of theft ban"
+        },
+        "mount_theft_kick": {
+          "label": "Prison instead of theft kick"
+        },
+        "player": {
+          "death": {
+            "label": "Player death"
+          },
+          "connected": {
+            "label": "Player connected"
+          },
+          "disconnected": {
+            "label": "Player disconnected"
+          },
+          "teleport": {
+            "label": "Player teleport"
+          }
+        },
+        "object": {
+          "removed": {
+            "label": "Object removed"
+          },
+          "destroyed": {
+            "label": "Object destroyed"
+          }
+        },
+        "npc": {
+          "death": {
+            "label": "NPC death"
+          },
+          "mount": {
+            "killed": {
+              "label": "Mount killed"
+            }
+          },
+          "animal": {
+            "killed": {
+              "label": "Animal killed"
+            }
+          }
+        },
+        "world": {
+          "season": {
+            "changed": {
+              "label": "Season changed"
+            }
+          },
+          "weather": {
+            "changed": {
+              "label": "Weather changed"
+            }
+          }
+        },
+        "blueprint": {
+          "created": {
+            "label": "Blueprint created"
+          },
+          "placed": {
+            "label": "Blueprint placed"
+          }
+        }
+      },
       "discordsleepeventthreadtopic": {"label": "Sleep events thread", "desc": "Blank uses the plugin display name. The same channel and thread name reuse one thread."},
       "discordtheftreportthreadtopic": {"label": "Theft reports thread", "desc": "Blank uses the plugin display name. The same channel and thread name reuse one thread."},
       "discordblueprintcreatethreadtopic": {"label": "Blueprint creation thread", "desc": "Blank uses the plugin display name."},
