@@ -49,7 +49,8 @@ public final class BlueprintService {
         settings.eventLogs.publish("blueprint.created", () -> de.omegazirkel.risingworld.tools.bridge.AuditEvent.create(player,
                 de.omegazirkel.risingworld.tools.bridge.EventMessage.localized(i18n, "tc.event.blueprint.created", java.util.Map.of(
                         "PH_PLAYER", player.getName(), "PH_DBID", "-",
-                        "PH_DETAILS", details(signature, event.getSize(), event.getPosition()))),
+                        "PH_DETAILS", details(signature, event.getSize(), event.getPosition(),
+                                event.getWorldBounds()))),
                 "blueprint.created", "oz-admin-utils", "blueprints"));
     }
 
@@ -114,16 +115,17 @@ public final class BlueprintService {
                 de.omegazirkel.risingworld.tools.bridge.EventMessage.localized(i18n, "tc.event.blueprint.placed", java.util.Map.of(
                         "PH_PLAYER", player.getName(), "PH_DBID", "-", "PH_RESULT", decision.name(),
                         "PH_BLUEPRINT_ID", Long.toString(event.getBlueprintID()), "PH_CREATOR", "-",
-                        "PH_DETAILS", details(signature, event.getSize(), event.getPosition()))),
+                        "PH_DETAILS", details(signature, event.getSize(), event.getPosition(),
+                                event.getWorldBounds()))),
                 "blueprint.placed", "oz-admin-utils", "blueprints"));
     }
 
-    private static String details(Signature signature, Object size, Object position) {
+    private static String details(Signature signature, Object size, Object position, Object worldBounds) {
         return "C/O/P/T=" + signature.constructionCount() + "/" + signature.objectCount() + "/"
                 + signature.plantCount() + "/" + signature.terrainCount()
                 + ", hashes=" + signature.constructionsHash() + "/" + signature.objectsHash() + "/"
                 + signature.plantsHash() + "/" + signature.terrainHash()
-                + ", size=" + size + ", position=" + position;
+                + ", size=" + size + ", position=" + position + ", world bounds=" + worldBounds;
     }
 
     private static String discordPlayerLabel(Player player) {

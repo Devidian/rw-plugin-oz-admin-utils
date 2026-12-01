@@ -67,10 +67,10 @@ The feature is disabled by default, so updating the plugin does not change mount
 
 ### Sleep Announcement
 
-If players go to bed during night time (default 21:00-7:00) all players will receive an announcement.
+When players go to bed during the seasonal night, all players receive an announcement.
 Players that are idle for a while can optionally be kicked.
-If `enableSpeedUpTime=true`, the server speeds up game time once at least 50% of online players are sleeping and returns to the previous game speed after the sleep window ends.
-Sleep start and speed reset are available in OZ Events.
+If `enableSpeedUpTime=true`, the server advances to the seasonal wake-up time when at least two players are online and at least half are sleeping. Only normally elapsed game time counts towards prison sentences.
+Sleep and night-skip events are available in OZ Events.
 
 ## Commands
 
@@ -197,19 +197,25 @@ Standalone renderers can point their `baseUrl` at the game HTTP server directly.
 No Manager proxy, pairing or private connector credential is required. Existing
 GET-only handling and pagination bounds remain in effect.
 
-Experimental satellite preparation uses the same `exposeMapData` switch.
+Satellite capture uses the same `exposeMapData` switch.
 `GET /plugins/oz---admin-utils/sat-changes` returns up to 100 stored image
-changes per page (`lastChange`, `limit`, `offset`); `sat-tile?x=<chunkX>&z=<chunkZ>&res=<pixels>`
-returns PNG bytes. Images are stored under the plugin's `satellite/source/`
-directory and indexed in `satellite_chunks_v1`. When `allowRenderWorld=true` and
-the player has enabled RenderWorld in their plugin settings, entering a chunk
-without an image or with changed source data requests a one-chunk orthographic
-`world` render through the staging game API. The client uploads the image to
-Admin Utils, which stores it as a PNG and
-updates the change route. A failed render is retried on a later chunk entry.
-The client must have the relevant world geometry loaded; capture alignment and
-coverage still require a Development runtime check before using these images
-as production map tiles.
+changes per page (`lastChange`, `limit`, `offset`).
+`sat-tile?x=<chunkX>&z=<chunkZ>&res=<pixels>` returns PNG bytes. Images are
+stored under `satellite/source/` and indexed in `satellite_chunks_v1`.
+
+With `allowRenderWorld=true`, players can enable satellite capture in their
+plugin settings. The player setting defaults to off. Admin Utils checks the
+current outdoor camera chunk every three seconds. Missing images, resolution
+changes and changes in the terrain export are eligible on the next check.
+Existing tiles are also eligible for refresh after one minute so construction
+and other visual changes are captured independently of terrain export. The
+admin setting `maxRenderWorldResolution` sets the capture size in pixels for
+all players. Supported sizes are 64, 128, 256, 512 and 1024.
+
+When Land Claim is loaded, all three frame views must be off and their frames
+removed. A capture is retried if the camera leaves the chunk, the frame state
+changes, or no usable PNG comes back. An older Land Claim without the
+frame-status contract prevents capture.
 
 The native `server-config` handler uses the existing `exposeServerConfig` flag
 and reads `server.properties` two directory levels above the plugin directory.

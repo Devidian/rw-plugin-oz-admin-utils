@@ -18,7 +18,7 @@
         "info": {
           "panel": {
             "info": "\u003cb\u003ePH_PLUGIN_NAME\u003c/b\u003e\nVersion: PH_VERSION\nCommand: /PH_PLUGIN_CMD\n\nAdmin Utils owns operational safety workflows such as mount protection, prison moderation, sleep handling, and event logging.",
-            "status": "\u003cb\u003eAdmin Utils status\u003c/b\u003e\nMount ownership: PH_MOUNT_OWNERSHIP\nTheft punishment: PH_THEFT_PUNISHMENT\nPrison enabled: PH_PRISON_ENABLED\nPrisons: PH_PRISON_COUNT\nInmates: PH_INMATE_COUNT\nSleep announcements: PH_SLEEP_ANNOUNCEMENT\nTime speed-up: PH_SPEED_UP_TIME\nOZ Events available: PH_EVENT_LOGGING"
+            "status": "\u003cb\u003eAdmin Utils status\u003c/b\u003e\nMount ownership: PH_MOUNT_OWNERSHIP\nTheft punishment: PH_THEFT_PUNISHMENT\nPrison enabled: PH_PRISON_ENABLED\nPrisons: PH_PRISON_COUNT\nInmates: PH_INMATE_COUNT\nSleep announcements: PH_SLEEP_ANNOUNCEMENT\nNight skip: PH_SPEED_UP_TIME\nOZ Events available: PH_EVENT_LOGGING"
           }
         }
       }
@@ -80,11 +80,7 @@
     },
     "label": {
       "adminutils": {
-        "renderworld": "Enable experimental RenderWorld",
-        "renderworldresolution": {
-          "$value": "RenderWorld resolution: PH_RESOLUTION",
-          "change": "Change resolution"
-        },
+        "renderworld": "Enable satellite capture",
         "shortcut": "Show Admin Utils shortcut in /ozt and inventory"
       },
       "new": {
@@ -209,7 +205,7 @@
             "label": "Normal time speed"
           },
           "accelerated": {
-            "label": "Accelerated time"
+            "label": "Night skipped"
           }
         },
         "theft": {
@@ -316,9 +312,9 @@
       "blueprintadminexempt": {"label": "Blueprint admin exemption", "desc": "Admins bypass play-time and provenance checks."},
       "discordblueprintcreatechannelid": {"label": "Blueprint creation channel", "desc": "Discord channel ID for created blueprints; 0 disables reports."},
       "discordblueprintplacechannelid": {"label": "Blueprint placement channel", "desc": "Discord channel ID for allowed and blocked placement attempts; 0 disables reports."},
-      "renderworld": { "label": "Experimental RenderWorld", "desc": "Opt-in rendering of changed outdoor areas after entering a new chunk." },
-      "allowrenderworld": { "label": "Allow RenderWorld", "desc": "Allows opted-in administrators and players to render changed chunks." },
-      "maxrenderworldresolution": { "label": "Maximum RenderWorld resolution", "desc": "Maximum player-selected RenderWorld resolution; allowed range is 64 to 1024." },
+      "renderworld": { "label": "Satellite capture", "desc": "Capture outdoor chunks for the satellite map with player opt-in." },
+      "allowrenderworld": { "label": "Allow satellite capture", "desc": "Allows players to opt in to capturing satellite images." },
+      "maxrenderworldresolution": { "label": "Satellite image resolution", "desc": "Capture size in pixels. Supported values are 64, 128, 256, 512 and 1024." },
       "liveplayerpositionintervalseconds": { "label": "Live player position refresh interval", "desc": "Seconds between live player-position updates." },
       "enablewebservertestroute": { "label": "Enable webserver test route", "desc": "Enables the Admin Utils webserver test route." },
       "exposenativeinfo": { "label": "Expose native information", "desc": "Allows Manager read access to native admin information." },
@@ -442,8 +438,8 @@
         "label": "Sleep AFK kick"
       },
       "enablespeeduptime": {
-        "desc": "Speeds up game time when enough players are sleeping.",
-        "label": "Speed up time"
+        "desc": "Advances to the seasonal wake-up time when enough players are sleeping.",
+        "label": "Skip the night"
       },
       "enableweatherchangeeventlogging": {
         "desc": "Enables weather change event logging.",
@@ -488,10 +484,6 @@
       "loglevel": {
         "desc": "Controls AdminUtils logging verbosity.",
         "label": "Log level"
-      },
-      "lowersleeptimehour": {
-        "desc": "End hour for the configured sleep window.",
-        "label": "Lower sleep hour"
       },
       "mapgenchunkcooldownseconds": {
         "desc": "Minimum seconds before the same chunk can trigger another capture.",
@@ -584,20 +576,16 @@
         "label": "Prison zone indicator"
       },
       "sleep": {
-        "desc": "Sleep announcements, AFK handling, and time speed-up.",
+        "desc": "Sleep announcements, AFK handling, and night skipping.",
         "label": "Sleep"
-      },
-      "uppersleeptimehour": {
-        "desc": "Start hour for the configured sleep window.",
-        "label": "Upper sleep hour"
       }
     },
     "sleep": {
-      "daytime": "Sleeping is only possible between PH_UPPER_HOUR:00 and PH_LOWER_HOUR:00!",
+      "daytime": "You can sleep from PH_SUNSET until the seasonal wake-up time at PH_WAKE_UP.",
       "time": {
         "speed": {
           "normal": "Time speed is back to normal.",
-          "up": "Time is now speeding up because enough players are sleeping."
+          "up": "The night was skipped because enough players were sleeping."
         }
       }
     },

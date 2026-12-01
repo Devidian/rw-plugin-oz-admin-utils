@@ -7,7 +7,7 @@ Prison, theft protection, operational restart and runtime event handling. Prison
 
 ## Source and tests
 
-- [Sleep time controller](../../src/de/omegazirkel/risingworld/adminutils/SleepTimeController.java) scopes temporary speed changes to a session. [Sleep state tests](../../src-test/de/omegazirkel/risingworld/adminutils/SleepTimeControllerTest.java) cover ownership and stale callbacks.
+- [Sleep time controller](../../src/de/omegazirkel/risingworld/adminutils/SleepTimeController.java) computes the next seasonal wake-up time without changing the configured time speed. [Sleep state tests](../../src-test/de/omegazirkel/risingworld/adminutils/SleepTimeControllerTest.java) cover the sleep threshold and midnight, season, and year rollover.
 - [`AdminUtilsRuntime`](../../src/de/omegazirkel/risingworld/AdminUtilsRuntime.java)
 - [`PrisonIncarcerationService`](../../src/de/omegazirkel/risingworld/adminutils/PrisonIncarcerationService.java)
 - [`PrisonReleaseService`](../../src/de/omegazirkel/risingworld/adminutils/PrisonReleaseService.java)
@@ -19,4 +19,5 @@ See the [repository index](../README.md) for lifecycle, build and cross-reposito
 ## Dependencies
 
 - `rw-plugin-oz-tools/shared-api` — optional administrative audit events through EventBridge. [Call site](../../src/de/omegazirkel/risingworld/AdminUtilsRuntime.java)
+- `rw-plugin-oz-discord-connect/discord` — optional restart status notifications through the Tools bridge. [Call site](../../src/de/omegazirkel/risingworld/adminutils/restart/RestartDiscordNotifier.java)
 - `rw-plugin-oz-tools/persistence` — cached prison and prisoner storage with final flush. [Call site](../../src/de/omegazirkel/risingworld/AdminUtilsRuntime.java)

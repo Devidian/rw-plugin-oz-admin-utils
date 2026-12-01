@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+## [0.17.1] - 2026-12-01 | Rising World 0.9.4
+
+- Build for Rising World Plugin API 0.9.4.
+- Skip the night to the seasonal wake-up time when enough players sleep.
+- Use the admin satellite resolution, retry eligible captures, and prevent Land Claim frames from appearing in satellite images.
+- Include the game-provided blueprint bounds and signatures in provenance reporting.
+
 ## [0.17.0] - 2026-11-28 | OZ Events integration
 
 - Administrative events for players, world changes, blueprints and theft are available through OZ Events. Each event type can be enabled individually. Existing Discord event routing settings are ignored. Dedicated Discord restart integration remains available.

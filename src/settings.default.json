@@ -116,8 +116,6 @@
     "prisonTheftBan9SentenceRealMinutes": 5256000,
     "afkPlayerSleepTimeoutSeconds": 180,
     "afkPlayerSleepWarnSeconds": 30,
-    "upperSleepTimeHour": 21,
-    "lowerSleepTimeHour": 7,
     "allowRestart": false,
     "restartAdminOnly": false,
     "restartMinimumTime": 86400,

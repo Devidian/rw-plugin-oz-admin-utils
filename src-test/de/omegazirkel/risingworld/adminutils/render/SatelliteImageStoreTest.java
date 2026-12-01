@@ -18,7 +18,7 @@ public class SatelliteImageStoreTest {
     @Rule public TemporaryFolder temporaryFolder = new TemporaryFolder();
 
     @Test
-    public void exportsOnlyStoredImagesAndKeepsBestResolution() throws Exception {
+    public void exportsTheConfiguredResolutionAfterAnIncreaseAndDecrease() throws Exception {
         var path = temporaryFolder.newFolder("plugin").toPath();
         try (var connection = DriverManager.getConnection("jdbc:sqlite:" + temporaryFolder.newFile("satellite.db"))) {
             var store = new SatelliteImageStore(connection, path);
@@ -32,14 +32,18 @@ public class SatelliteImageStoreTest {
             assertTrue(store.needsCapture(-2, 3, 256));
             assertFalse(store.putImage(-2, 3, 64, image(64)));
             assertTrue(store.putImage(-2, 3, 256, high));
-            assertFalse(store.needsCapture(-2, 3, 64));
-            assertFalse(store.putImage(-2, 3, 64, low));
+            assertTrue(store.needsCapture(-2, 3, 64));
             assertNull(store.image(-2, 3, 64));
             assertArrayEquals(high, store.image(-2, 3, 256));
             var initial = store.changes(null, 1, 0);
             assertEquals(1, initial.chunks().size());
             assertEquals(256, initial.chunks().get(0).res());
             assertTrue(store.changes(initial.nextChange(), 1, 0).chunks().isEmpty());
+            assertTrue(store.putImage(-2, 3, 64, low));
+            assertFalse(store.needsCapture(-2, 3, 64));
+            assertNull(store.image(-2, 3, 256));
+            assertArrayEquals(low, store.image(-2, 3, 64));
+            assertEquals(64, store.changes(initial.nextChange(), 1, 0).chunks().get(0).res());
         }
     }
 

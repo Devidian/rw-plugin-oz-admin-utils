@@ -101,7 +101,7 @@ import net.risingworld.api.objects.Area;
 import net.risingworld.api.objects.Npc;
 import net.risingworld.api.objects.Player;
 import net.risingworld.api.objects.Player.State;
-import net.risingworld.api.objects.Time.Unit;
+import net.risingworld.api.utils.GameDate;
 import net.risingworld.api.utils.Quaternion;
 import net.risingworld.api.utils.SpawnPointType;
 import net.risingworld.api.utils.Vector3i;
@@ -163,8 +163,9 @@ class AdminUtilsRuntime extends Plugin {
 	private AutoCloseable mapConsentRegistration;
 	private AutoCloseable managerDecisionRegistration;
 	private AutoCloseable mapDecisionRegistration;
-	private final SleepTimeController sleepTime = new SleepTimeController();
 	private boolean sleepCallbacksEnabled;
+	private boolean sleepCheckQueued;
+	private int lastNightWakeUp = -1;
 	private volatile boolean prisonGameTimeTickerActive;
 	private ServerRestartService restartService;
 	private long lastPrisonGameTimeTickMs;
@@ -311,8 +312,9 @@ class AdminUtilsRuntime extends Plugin {
 	@Override
 	public void onDisable() {
 		sleepCallbacksEnabled = false;
-		if (sleepTime.isActive()) {
-			returnToNormalTimeSpeed(sleepTime.generation(), false);
+		if (satelliteCaptureService != null) {
+			satelliteCaptureService.close();
+			satelliteCaptureService = null;
 		}
 		if (erasureRegistration != null) erasureRegistration.close();
 		if (restartService != null) {
@@ -437,7 +439,9 @@ class AdminUtilsRuntime extends Plugin {
 		}
 		if (satelliteImageStore != null) {
 			if (renderWorldService != null) {
-				satelliteCaptureService = new SatelliteCaptureService(satelliteImageStore, renderWorldService, logger());
+				satelliteCaptureService = new SatelliteCaptureService(satelliteImageStore, renderWorldService, logger(),
+						new de.omegazirkel.risingworld.adminutils.render.LandClaimFrameGuard(this));
+				queueSatelliteCaptureCheck();
 			}
 			webserverSatChangesRoute = NativeJsonExportRoute.publicMap(() -> s.exposeMapData, query ->
 					satelliteImageStore.changes(
@@ -730,7 +734,6 @@ class AdminUtilsRuntime extends Plugin {
 					s.mapGenChunkCooldownSeconds * 1000L,
 					() -> eligibleForMapCapture(player));
 		}
-		maybeRenderWorld(player, event.getNewChunkCoordinates());
 	}
 
 	private boolean eligibleForMapCapture(Player player) {
@@ -745,17 +748,26 @@ class AdminUtilsRuntime extends Plugin {
 		}
 	}
 
-	private void maybeRenderWorld(Player player, Vector3i chunk) {
-		if (player == null || chunk == null || satelliteCaptureService == null || s == null || !s.allowRenderWorld
-				|| !AdminUtilsPlayerPluginSettings.renderWorldEnabled(player) || player.isIndoor() || player.isInCave()) {
-			return;
-		}
-		int requested = AdminUtilsPlayerPluginSettings.renderWorldResolution(player, 256);
-		int resolution = Integer.highestOneBit(Math.max(64, Math.min(s.maxRenderWorldResolution, requested)));
-		Vector3f cameraPosition = player.getViewPosition();
-		if (cameraPosition != null) {
-			satelliteCaptureService.captureIfChanged(player, ChunkUtils.getChunkPosition(cameraPosition), resolution);
-		}
+	private void queueSatelliteCaptureCheck() {
+		executeDelayed(3f, () -> {
+			SatelliteCaptureService capture = satelliteCaptureService;
+			if (capture == null) return;
+			queueSatelliteCaptureCheck();
+			if (!s.allowRenderWorld) return;
+			for (Player player : Server.getAllPlayers()) {
+				if (!canCaptureSatellite(player)) continue;
+				Vector3f cameraPosition = player.getViewPosition();
+				if (cameraPosition == null) continue;
+				int resolution = s.maxRenderWorldResolution;
+				capture.captureIfChanged(player, ChunkUtils.getChunkPosition(cameraPosition), resolution,
+						() -> s.maxRenderWorldResolution == resolution && canCaptureSatellite(player));
+			}
+		});
+	}
+
+	private boolean canCaptureSatellite(Player player) {
+		return player.isConnected() && s.allowRenderWorld && AdminUtilsPlayerPluginSettings.renderWorldEnabled(player)
+				&& !player.isIndoor() && !player.isInCave();
 	}
 
 	private void showNewPlayerInfo(Player player) {
@@ -821,93 +833,55 @@ class AdminUtilsRuntime extends Plugin {
 		}
 	}
 
-	private void returnToNormalTimeSpeed(long generation, boolean announce) {
-		var restore = sleepTime.release(generation, Server.getGameTimeSpeed());
-		if (restore.isEmpty()) return;
-		Server.setGameTimeSpeed((float) restore.getAsDouble());
-		if (!announce) return;
-		for (Player p : Server.getAllPlayers()) {
-			p.sendTextMessage(t().get("tc.sleep.time.speed.normal", p));
+	private void skipNightIfEnoughPlayersAreSleeping() {
+		if (!sleepCallbacksEnabled || !s.enableSpeedUpTime) return;
+
+		Player[] players = Server.getAllPlayers();
+		int sleepingPlayers = 0;
+		for (Player player : players) {
+			if (player.getState() == State.Sleeping) sleepingPlayers++;
 		}
-		s.eventLogs.publish("sleep.normal", () -> AuditEvent.create(null,
-                    EventMessage.localized(t(), "tc.sleep.time.speed.normal", java.util.Map.of()),
-                    "sleep.normal", "oz-admin-utils", "world"));
-	}
+		GameDate now = Server.getGameDate();
+		int minutesToWakeUp = SleepTimeController.minutesToWakeUp(
+				now, players.length, sleepingPlayers);
+		if (minutesToWakeUp == 0) return;
 
-	private short getSleepingPlayerCount() {
-		short sleepingPlayers = 0;
-		for (Player p : Server.getAllPlayers()) {
-			if (p.getState() == State.Sleeping)
-				sleepingPlayers++;
-		}
-		return sleepingPlayers;
-	}
-
-	private void speedUpTime() {
-		int currentGameHour = Server.getGameTime(Unit.Hours);
-		Player[] allPlayers = Server.getAllPlayers();
-		float targetTimeSpeed = 0.5f;
-		// skip if already in speed mode or not enough players or feature not enabled
-		if (!sleepCallbacksEnabled || sleepTime.isActive() || allPlayers.length < 2 || !s.enableSpeedUpTime)
-			return;
-
-		short sleepingPlayers = getSleepingPlayerCount();
-		// only trigger if at least 50% of players are sleeping
-		if (sleepingPlayers * 2 >= allPlayers.length) {
-			long generation = sleepTime.acquire(Server.getGameTimeSpeed(), targetTimeSpeed);
-			if (!sleepTime.isActive()) return;
-			int hoursToSkip = (int) s.lowerSleepTimeHour
-					- (currentGameHour > s.lowerSleepTimeHour ? currentGameHour - 24 : currentGameHour);
-			int minutesToSkip = hoursToSkip * 60 - Server.getGameTime(Unit.Minutes);
-
-			Server.setGameTimeSpeed(targetTimeSpeed);
-			this.executeDelayed(minutesToSkip * targetTimeSpeed,
-					() -> returnToNormalTimeSpeed(generation, sleepCallbacksEnabled));
-
-			for (Player p : allPlayers) {
-				p.sendTextMessage(t().get("tc.sleep.time.speed.up", p));
+		int wakeUp = now.getTotalMinutes() + minutesToWakeUp;
+		if (wakeUp == lastNightWakeUp) return;
+		Server.advanceGameTime(minutesToWakeUp);
+		lastNightWakeUp = wakeUp;
+		if (s.enableSleepAnnouncement) {
+			for (Player player : players) {
+				player.sendTextMessage(t().get("tc.sleep.time.speed.up", player));
 			}
-			s.eventLogs.publish("sleep.accelerated", () -> AuditEvent.create(null,
-                    EventMessage.localized(t(), "tc.sleep.time.speed.up", java.util.Map.of()),
-                    "sleep.accelerated", "oz-admin-utils", "world"));
 		}
-
+		s.eventLogs.publish("sleep.accelerated", () -> AuditEvent.create(null,
+				EventMessage.localized(t(), "tc.sleep.time.speed.up", java.util.Map.of()),
+				"sleep.accelerated", "oz-admin-utils", "world"));
 	}
 
 	private void handleSleepState(Player player, State fromState, State toState) {
-		if (!s.enableSleepAnnouncement)
-			return;
-		int currentGameHour = Server.getGameTime(Unit.Hours);
-		// only working between 21:00 and 7:00
-		if (toState == State.Sleeping && currentGameHour < (int) s.upperSleepTimeHour
-				&& currentGameHour >= (int) s.lowerSleepTimeHour) {
-			player.sendTextMessage(t().get("tc.sleep.daytime", player)
-					.replace("PH_UPPER_HOUR", s.upperSleepTimeHour + "")
-					.replace("PH_LOWER_HOUR", s.lowerSleepTimeHour + ""));
-			return;
-		}
-		String translateKey = "";
-		Player[] allPlayers = Server.getAllPlayers();
-		if (fromState == State.Sleeping) {
-			translateKey = "tc.player.state.awake";
-			// must be executed delayed because event is not persisted until all handlers
-			// are done
-			long generation = sleepTime.generation();
-			this.executeDelayed(1, () -> {
-				if (sleepCallbacksEnabled && sleepTime.isActive() && getSleepingPlayerCount() == 0)
-					returnToNormalTimeSpeed(generation, true);
+		if (toState == State.Sleeping && s.enableSpeedUpTime && !sleepCheckQueued) {
+			// The game exposes the new player state after the event returns.
+			sleepCheckQueued = true;
+			executeDelayed(1, () -> {
+				sleepCheckQueued = false;
+				skipNightIfEnoughPlayersAreSleeping();
 			});
 		}
-		if (toState == State.Sleeping) {
-			translateKey = "tc.player.state.sleeping";
-			// must be executed delayed because event is not persisted until all handlers
-			// are done
-			this.executeDelayed(1, () -> speedUpTime());
+		if (!s.enableSleepAnnouncement) return;
+
+		GameDate now = Server.getGameDate();
+		if (toState == State.Sleeping && SleepTimeController.minutesUntilWakeUp(now) == 0) {
+			player.sendTextMessage(t().get("tc.sleep.daytime", player)
+					.replace("PH_SUNSET", "%02d:%02d".formatted(GameDate.SUNSET_START / 60, GameDate.SUNSET_START % 60))
+					.replace("PH_WAKE_UP", "%02d:%02d".formatted(now.getSeason().getWakeUpHour(), now.getSeason().getWakeUpMinute())));
+			return;
 		}
-		for (Player p : allPlayers) {
-			p.sendTextMessage(t().get(translateKey, p).replace("PH_PLAYER_NAME", player.getName()));
-			if (toState == State.Sleeping)
-				checkPlayerIdleTime(p);
+		String translateKey = fromState == State.Sleeping ? "tc.player.state.awake" : "tc.player.state.sleeping";
+		for (Player online : Server.getAllPlayers()) {
+			online.sendTextMessage(t().get(translateKey, online).replace("PH_PLAYER_NAME", player.getName()));
+			if (toState == State.Sleeping) checkPlayerIdleTime(online);
 		}
 	}
 
@@ -1404,6 +1378,7 @@ class AdminUtilsRuntime extends Plugin {
 
 		Player player = event.getPlayer();
 		recentProtectedNpcAttempts.remove(player.getDbID());
+		if (satelliteCaptureService != null) satelliteCaptureService.cancel(player.getDbID());
 		PrisonSentenceOverlay.hide(player);
 		eventLogger().debug("Player " + player.getName() + " disconnected at "
 					+ player.getPosition().toString().replaceAll("[,()]", ""));

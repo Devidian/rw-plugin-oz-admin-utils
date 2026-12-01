@@ -17,7 +17,7 @@ import java.util.HexFormat;
 import java.util.List;
 import javax.imageio.ImageIO;
 
-/** Stores uploaded client world renders for the experimental satellite layer. */
+/** Stores uploaded client world renders for the satellite layer. */
 public final class SatelliteImageStore {
     public static final int PAGE_SIZE = 100;
     private static final int MAX_IMAGE_BYTES = 8 * 1024 * 1024;
@@ -65,7 +65,6 @@ public final class SatelliteImageStore {
             throw new IllegalArgumentException("Image dimensions do not match resolution");
         }
         StoredImage current = storedImage(x, z);
-        if (current != null && current.res() > res) return false;
         String hash = sha256(png);
         Path target = imagePath(x, z, res);
         if (current != null && current.res() == res && hash.equals(current.hash()) && Files.isRegularFile(target)) return false;
@@ -142,7 +141,7 @@ public final class SatelliteImageStore {
     public boolean needsCapture(int x, int z, int res) throws SQLException {
         validateResolution(res);
         StoredImage stored = storedImage(x, z);
-        return stored == null || stored.res() < res || !Files.isRegularFile(imagePath(x, z, stored.res()));
+        return stored == null || stored.res() != res || !Files.isRegularFile(imagePath(x, z, stored.res()));
     }
 
     private StoredImage storedImage(int x, int z) throws SQLException {

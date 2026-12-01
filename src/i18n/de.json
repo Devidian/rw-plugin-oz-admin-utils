@@ -18,7 +18,7 @@
         "info": {
           "panel": {
             "info": "\u003cb\u003ePH_PLUGIN_NAME\u003c/b\u003e\nVersion: PH_VERSION\nBefehl: /PH_PLUGIN_CMD\n\nAdmin Utils verwaltet operative Schutzfunktionen wie Mount-Schutz, Gefängnis-Moderation, Schlafabläufe und Event-Logging.",
-            "status": "\u003cb\u003eAdmin Utils Status\u003c/b\u003e\nMount-Besitz: PH_MOUNT_OWNERSHIP\nDiebstahlstrafe: PH_THEFT_PUNISHMENT\nGefängnis aktiv: PH_PRISON_ENABLED\nGefängnisse: PH_PRISON_COUNT\nInsassen: PH_INMATE_COUNT\nSchlafankündigungen: PH_SLEEP_ANNOUNCEMENT\nZeitraffer: PH_SPEED_UP_TIME\nOZ Events verfügbar: PH_EVENT_LOGGING"
+            "status": "\u003cb\u003eAdmin Utils Status\u003c/b\u003e\nMount-Besitz: PH_MOUNT_OWNERSHIP\nDiebstahlstrafe: PH_THEFT_PUNISHMENT\nGefängnis aktiv: PH_PRISON_ENABLED\nGefängnisse: PH_PRISON_COUNT\nInsassen: PH_INMATE_COUNT\nSchlafankündigungen: PH_SLEEP_ANNOUNCEMENT\nNachtsprung: PH_SPEED_UP_TIME\nOZ Events verfügbar: PH_EVENT_LOGGING"
           }
         }
       }
@@ -80,11 +80,7 @@
     },
     "label": {
       "adminutils": {
-        "renderworld": "Experimentelles RenderWorld aktivieren",
-        "renderworldresolution": {
-          "$value": "RenderWorld-Auflösung: PH_RESOLUTION",
-          "change": "Auflösung ändern"
-        },
+        "renderworld": "Satellitenaufnahme aktivieren",
         "shortcut": "Admin-Utils-Shortcut in /ozt und Inventar anzeigen"
       },
       "new": {
@@ -209,7 +205,7 @@
             "label": "Normale Zeitgeschwindigkeit"
           },
           "accelerated": {
-            "label": "Beschleunigte Zeit"
+            "label": "Nacht übersprungen"
           }
         },
         "theft": {
@@ -316,9 +312,9 @@
       "blueprintadminexempt": {"label": "Admin-Ausnahme für Blaupausen", "desc": "Admins umgehen die Spielzeit- und Herkunftsprüfung."},
       "discordblueprintcreatechannelid": {"label": "Blaupausen-Erstellungskanal", "desc": "Discord-Kanal-ID für erstellte Blaupausen; 0 deaktiviert Meldungen."},
       "discordblueprintplacechannelid": {"label": "Blaupausen-Platzierungskanal", "desc": "Discord-Kanal-ID für erlaubte und gesperrte Platzierungsversuche; 0 deaktiviert Meldungen."},
-      "renderworld": { "label": "Experimentelles RenderWorld", "desc": "Opt-in-Rendering veränderter Außenbereiche nach einem Chunk-Wechsel." },
-      "allowrenderworld": { "label": "RenderWorld erlauben", "desc": "Erlaubt angemeldeten Administratoren und Spielern, veränderte Chunks zu rendern." },
-      "maxrenderworldresolution": { "label": "Maximale RenderWorld-Auflösung", "desc": "Obergrenze für die von Spielern gewählte RenderWorld-Auflösung; erlaubt sind 64 bis 1024." },
+      "renderworld": { "label": "Satellitenaufnahme", "desc": "Spieler können Außenbereiche für die Satellitenkarte aufnehmen." },
+      "allowrenderworld": { "label": "Satellitenaufnahme erlauben", "desc": "Erlaubt Spielern, die Satellitenaufnahme einzuschalten." },
+      "maxrenderworldresolution": { "label": "Auflösung der Satellitenbilder", "desc": "Bildgröße in Pixeln. Unterstützt werden 64, 128, 256, 512 und 1024." },
       "liveplayerpositionintervalseconds": { "label": "Aktualisierungsintervall für Live-Spielerpositionen", "desc": "Sekunden zwischen Aktualisierungen der Live-Spielerpositionen." },
       "enablewebservertestroute": { "label": "Webserver-Testroute aktivieren", "desc": "Aktiviert die Admin-Utils-Webserver-Testroute." },
       "exposenativeinfo": { "label": "Native Informationen bereitstellen", "desc": "Erlaubt dem Manager lesenden Zugriff auf native Admin-Informationen." },
@@ -442,8 +438,8 @@
         "label": "AFK-Schläfer kicken"
       },
       "enablespeeduptime": {
-        "desc": "Beschleunigt die Spielzeit, wenn genug Spieler schlafen.",
-        "label": "Zeit beschleunigen"
+        "desc": "Springt zur saisonalen Weckzeit vor, wenn genug Spieler schlafen.",
+        "label": "Nacht überspringen"
       },
       "enableweatherchangeeventlogging": {
         "desc": "Aktiviert die Protokollierung von Wetterwechseln.",
@@ -488,10 +484,6 @@
       "loglevel": {
         "desc": "Steuert den Detailgrad der AdminUtils-Protokollierung.",
         "label": "Log-Level"
-      },
-      "lowersleeptimehour": {
-        "desc": "Endstunde des konfigurierten Schlaffensters.",
-        "label": "Untere Schlafstunde"
       },
       "mapgenchunkcooldownseconds": {
         "desc": "Mindestsekunden, bevor derselbe Chunk erneut eine Erfassung auslösen kann.",
@@ -584,20 +576,16 @@
         "label": "Gefängniszonen-Anzeige"
       },
       "sleep": {
-        "desc": "Schlafankündigungen, AFK-Behandlung und Zeitbeschleunigung.",
+        "desc": "Schlafankündigungen, AFK-Behandlung und Nachtsprung.",
         "label": "Schlaf"
-      },
-      "uppersleeptimehour": {
-        "desc": "Startstunde des konfigurierten Schlaffensters.",
-        "label": "Obere Schlafstunde"
       }
     },
     "sleep": {
-      "daytime": "Schlafen ist nur zwischen PH_UPPER_HOUR:00 und PH_LOWER_HOUR:00 möglich!",
+      "daytime": "Schlafen ist ab PH_SUNSET bis zur saisonalen Weckzeit um PH_WAKE_UP möglich.",
       "time": {
         "speed": {
           "normal": "Die Zeitgeschwindigkeit ist wieder normal.",
-          "up": "Die Zeit wird jetzt beschleunigt, weil genug Spieler schlafen."
+          "up": "Die Nacht wurde übersprungen, weil genug Spieler geschlafen haben."
         }
       }
     },

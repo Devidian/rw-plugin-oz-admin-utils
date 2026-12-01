@@ -23,6 +23,7 @@ public class PluginSettingsTest {
     public void renderWorldResolutionIsBoundedForClientSafety() {
         assertEquals(64, PluginSettings.clampRenderWorldResolution(1));
         assertEquals(256, PluginSettings.clampRenderWorldResolution(256));
+        assertEquals(256, PluginSettings.clampRenderWorldResolution(300));
         assertEquals(1024, PluginSettings.clampRenderWorldResolution(9999));
     }
 

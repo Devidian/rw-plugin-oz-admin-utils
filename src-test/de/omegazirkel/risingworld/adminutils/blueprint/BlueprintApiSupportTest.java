@@ -5,7 +5,23 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
+import net.risingworld.api.events.player.PlayerCreateBlueprintEvent;
+import net.risingworld.api.events.player.world.PlayerPlaceBlueprintEvent;
+import net.risingworld.api.utils.Bounds;
+
 public class BlueprintApiSupportTest {
+    @Test
+    public void steamApiSupportsBlueprintSignaturesAndBounds() throws ReflectiveOperationException {
+        assertTrue(BlueprintApiSupport.hasSignatures());
+        assertTrue(exposesBounds(PlayerCreateBlueprintEvent.class));
+        assertTrue(exposesBounds(PlayerPlaceBlueprintEvent.class));
+    }
+
+    private static boolean exposesBounds(Class<?> event) throws ReflectiveOperationException {
+        return event.getMethod("getWorldBounds").getReturnType() == Bounds.class
+                && event.getMethod("getLocalBounds").getReturnType() == Bounds.class;
+    }
+
     @Test
     public void requiresEveryCountAndHashWithExpectedReturnTypes() {
         assertTrue(BlueprintApiSupport.hasSignatureMethods(CompleteEvent.class));

@@ -5,8 +5,9 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
-/** Stores successful experimental client world renders per player and chunk. */
+/** Stores successful satellite captures per player and chunk. */
 public final class RenderWorldService {
+    private static final long REFRESH_INTERVAL_MS = 60_000L;
     private static final String CREATE_TABLE = """
             CREATE TABLE IF NOT EXISTS render_world_v1 (
                 player_id INTEGER NOT NULL,
@@ -25,14 +26,16 @@ public final class RenderWorldService {
         }
     }
 
-    /** True only when the captured chunk content changed after this player's last render. */
-    public boolean changedSinceLastRender(int playerId, int chunkX, int chunkZ) throws SQLException {
+    /** A periodic refresh also detects constructions and other changes absent from the terrain export. */
+    public boolean shouldCapture(int playerId, int chunkX, int chunkZ, long now) throws SQLException {
         if (playerId <= 0) return false;
+        long last = lastRenderedAt(playerId, chunkX, chunkZ);
+        if (last == 0 || now - last >= REFRESH_INTERVAL_MS) return true;
         Long changedAt = changedAt(chunkX, chunkZ);
-        return changedAt != null && changedAt > lastRenderedAt(playerId, chunkX, chunkZ);
+        return changedAt != null && changedAt > last;
     }
 
-    public void recordRender(int playerId, int chunkX, int chunkZ) throws SQLException {
+    public void recordRender(int playerId, int chunkX, int chunkZ, long requestedAt) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement("""
                 INSERT INTO render_world_v1 (player_id, chunk_x, chunk_z, rendered_at_ms)
                 VALUES (?, ?, ?, ?)
@@ -41,7 +44,7 @@ public final class RenderWorldService {
             statement.setInt(1, playerId);
             statement.setInt(2, chunkX);
             statement.setInt(3, chunkZ);
-            statement.setLong(4, System.currentTimeMillis());
+            statement.setLong(4, requestedAt);
             statement.executeUpdate();
         }
     }

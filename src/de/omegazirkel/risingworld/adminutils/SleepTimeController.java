@@ -1,36 +1,25 @@
 package de.omegazirkel.risingworld.adminutils;
 
-import java.util.OptionalDouble;
+import net.risingworld.api.utils.GameDate;
 
-/** Tracks which sleep session owns the temporary game time speed. */
+/** Resolves the wake-up time for the morning that follows the current night. */
 public final class SleepTimeController {
-    private long generation;
-    private boolean active;
-    private float previousSpeed;
-    private float appliedSpeed;
+    private SleepTimeController() {
+    }
 
-    public long acquire(float currentSpeed, float targetSpeed) {
-        if (!active && Float.compare(currentSpeed, targetSpeed) != 0) {
-            generation++;
-            previousSpeed = currentSpeed;
-            appliedSpeed = targetSpeed;
-            active = true;
+    public static int minutesToWakeUp(GameDate now, int onlinePlayers, int sleepingPlayers) {
+        if (onlinePlayers < 2 || sleepingPlayers < (onlinePlayers + 1) / 2) {
+            return 0;
         }
-        return generation;
+        return minutesUntilWakeUp(now);
     }
 
-    public OptionalDouble release(long expectedGeneration, float currentSpeed) {
-        if (!active || generation != expectedGeneration) return OptionalDouble.empty();
-        active = false;
-        return Float.compare(currentSpeed, appliedSpeed) == 0
-                ? OptionalDouble.of(previousSpeed) : OptionalDouble.empty();
-    }
-
-    public boolean isActive() {
-        return active;
-    }
-
-    public long generation() {
-        return generation;
+    public static int minutesUntilWakeUp(GameDate now) {
+        int minutes = now.getTimeOfDay();
+        if (minutes >= GameDate.SUNSET_START) {
+            int untilMidnight = GameDate.MINUTES_PER_DAY - minutes;
+            return untilMidnight + now.plusMinutes(untilMidnight).getSeason().getWakeUpTime();
+        }
+        return Math.max(0, now.getSeason().getWakeUpTime() - minutes);
     }
 }

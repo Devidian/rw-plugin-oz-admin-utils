@@ -101,8 +101,6 @@ public class PluginSettings {
 	public boolean enableSleepKickAFKPlayer = false;
 	public int afkPlayerSleepTimeoutSeconds = 300;
 	public int afkPlayerSleepWarnSeconds = 60;
-	public short upperSleepTimeHour = 21;
-	public short lowerSleepTimeHour = 7;
 	public boolean enableSpeedUpTime = false;
 
 	// Server restart
@@ -218,8 +216,6 @@ public class PluginSettings {
 			afkPlayerSleepTimeoutSeconds = Integer
 					.parseInt(settings.getProperty("afkPlayerSleepTimeoutSeconds", "300"));
 			afkPlayerSleepWarnSeconds = Integer.parseInt(settings.getProperty("afkPlayerSleepWarnSeconds", "60"));
-			upperSleepTimeHour = Short.parseShort(settings.getProperty("upperSleepTimeHour", "21"));
-			lowerSleepTimeHour = Short.parseShort(settings.getProperty("lowerSleepTimeHour", "7"));
 			enableSpeedUpTime = settings.getProperty("enableSpeedUpTime", "false").contentEquals("true");
 			allowRestart = Boolean.parseBoolean(settings.getProperty("allowRestart", "false"));
 			restartAdminOnly = Boolean.parseBoolean(settings.getProperty("restartAdminOnly", "false"));
@@ -303,12 +299,12 @@ public class PluginSettings {
 				entry("mapSourceCleanupEnabled", "Clean up rendered map source",
 						"Deletes acknowledged terrain chunks seven days after their last scan.",
 						mapSourceCleanupEnabled, "false", AdminSettingsType.BOOLEAN),
-				AdminSettingsEntry.group("renderWorld", "Experimental RenderWorld",
-						"Opt-in client world rendering after entering a changed outdoor chunk."),
-				entry("allowRenderWorld", "Allow RenderWorld", "Allows opted-in administrators and players to render changed chunks.",
+				AdminSettingsEntry.group("renderWorld", "Satellite capture",
+						"Opt-in capture of outdoor chunks for the satellite map."),
+				entry("allowRenderWorld", "Allow satellite capture", "Allows players to opt in to capturing satellite images.",
 						allowRenderWorld, "false", AdminSettingsType.BOOLEAN),
-				entry("maxRenderWorldResolution", "Maximum RenderWorld resolution",
-						"Maximum player-selected RenderWorld resolution; allowed range is 64 to 1024.",
+				entry("maxRenderWorldResolution", "Satellite image resolution",
+						"Capture size in pixels. Supported values are 64, 128, 256, 512 and 1024.",
 						maxRenderWorldResolution, "256", AdminSettingsType.INTEGER),
 				AdminSettingsEntry.group("exportRoutes", "Export routes",
 						"Future native route exposure flags for external manager services."),
@@ -381,7 +377,7 @@ public class PluginSettings {
 				entry("prisonTheftBan9SentenceRealMinutes", "Prison ban 9 sentence",
 						"Real-time minutes for the seventh theft punishment that would currently ban a player.",
 						prisonTheftBan9SentenceRealMinutes, "5256000", AdminSettingsType.INTEGER),
-				AdminSettingsEntry.group("sleep", "Sleep", "Sleep announcements, AFK handling, and time speed-up."),
+				AdminSettingsEntry.group("sleep", "Sleep", "Sleep announcements, AFK handling, and night skipping."),
 				entry("enableSleepAnnouncement", "Sleep announcements", "Sends sleep announcements to players.",
 						enableSleepAnnouncement, "false", AdminSettingsType.BOOLEAN),
 				entry("enableSleepKickAFKPlayer", "Sleep AFK kick", "Kicks AFK sleeping players when enabled.",
@@ -391,12 +387,8 @@ public class PluginSettings {
 				entry("afkPlayerSleepWarnSeconds", "Sleep AFK warning",
 						"Minimum AFK seconds before warning a sleeper before kicking.",
 						afkPlayerSleepWarnSeconds, "30", AdminSettingsType.INTEGER),
-				entry("upperSleepTimeHour", "Upper sleep hour", "Start hour for the configured sleep window.",
-						upperSleepTimeHour, "21", AdminSettingsType.INTEGER),
-				entry("lowerSleepTimeHour", "Lower sleep hour", "End hour for the configured sleep window.",
-						lowerSleepTimeHour, "7", AdminSettingsType.INTEGER),
-				entry("enableSpeedUpTime", "Speed up time",
-						"Speeds up game time when enough players are sleeping.", enableSpeedUpTime, "false",
+				entry("enableSpeedUpTime", "Skip the night",
+						"Advances to the seasonal wake-up time when enough players are sleeping.", enableSpeedUpTime, "false",
 						AdminSettingsType.BOOLEAN)));
             entries.addAll(eventLogs.entries(settingsPath()));
             return entries;
@@ -407,7 +399,7 @@ public class PluginSettings {
 	}
 
 	static int clampRenderWorldResolution(int resolution) {
-		return Math.max(64, Math.min(1024, resolution));
+		return Integer.highestOneBit(Math.max(64, Math.min(1024, resolution)));
 	}
 
 	static int clampNewPlayerInfoWidthPercent(int widthPercent) {
