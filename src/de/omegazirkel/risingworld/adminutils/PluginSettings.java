@@ -53,6 +53,7 @@ public class PluginSettings {
 	public int maxConstructionCountInExternalBlueprints = -1;
 	public boolean blueprintAdminExempt = true;
 	public String newPlayerInfoText = "";
+	private String newPlayerInfoEditorText = "";
 	public int newPlayerInfoWidthPercent = 42;
 	public int newPlayerInfoHeightPercent = 36;
 
@@ -151,7 +152,8 @@ public class PluginSettings {
 			// motd settings
 			enableWelcomeMessage = settings.getProperty("enableWelcomeMessage", "false").contentEquals("true");
 			newPlayerInfoEnabled = settings.getProperty("newPlayerInfo.enabled", "false").contentEquals("true");
-			newPlayerInfoText = decodeSettingText(settings.getProperty("newPlayerInfo.text", ""));
+			newPlayerInfoEditorText = settings.getProperty("newPlayerInfo.text", "");
+			newPlayerInfoText = decodeSettingText(newPlayerInfoEditorText);
 			newPlayerInfoWidthPercent = clampNewPlayerInfoWidthPercent(
 					Integer.parseInt(settings.getProperty("newPlayerInfo.widthPercent", "42")));
 			newPlayerInfoHeightPercent = clampNewPlayerInfoHeightPercent(
@@ -265,7 +267,7 @@ public class PluginSettings {
 						"Shows the configured info panel to players until they opt out.", newPlayerInfoEnabled,
 						"false", AdminSettingsType.BOOLEAN),
 				entry("newPlayerInfo.text", "New player info text",
-						"Text shown in the optional new-player information panel.", newPlayerInfoText, "",
+						"Text shown in the optional new-player information panel.", decodeSettingTextForEditor(newPlayerInfoEditorText), "",
 						AdminSettingsType.TEXT),
 				entry("newPlayerInfo.widthPercent", "New player info width",
 						"Panel width as percentage of the screen; allowed range is 20 to 95.",
@@ -444,6 +446,10 @@ public class PluginSettings {
 	}
 
 	private String decodeSettingText(String value) {
-		return value == null ? "" : value.replace("\\n", "\n").trim();
+		return decodeSettingTextForEditor(value).trim();
+	}
+
+	private String decodeSettingTextForEditor(String value) {
+		return value == null ? "" : value.replace("\\n", "\n");
 	}
 }

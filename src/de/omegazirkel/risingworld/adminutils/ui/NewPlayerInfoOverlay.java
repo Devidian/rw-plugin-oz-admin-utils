@@ -16,6 +16,8 @@ import net.risingworld.api.ui.style.FlexDirection;
 import net.risingworld.api.ui.style.Font;
 import net.risingworld.api.ui.style.Justify;
 import net.risingworld.api.ui.style.Pivot;
+import net.risingworld.api.ui.style.Position;
+import net.risingworld.api.ui.style.StyleKeyword;
 import net.risingworld.api.ui.style.TextAnchor;
 import net.risingworld.api.ui.style.Unit;
 
@@ -59,11 +61,17 @@ public class NewPlayerInfoOverlay extends OZUIElement {
         messageScroll.setMouseWheelScrollSize(28);
         panel.addChild(messageScroll);
 
-        UILabel message = new UILabel(messageText);
+        messageScroll.style.alignItems.set(Align.FlexStart);
+        messageScroll.style.flexDirection.set(FlexDirection.Column);
+
+        UILabel message = new UILabel(messageText == null ? "" : messageText);
         message.setPivot(Pivot.UpperLeft);
-        message.setPosition(0, 0, false);
+        // The client measures the wrapped Rich Text at the actual scroll content width.
+        message.style.position.set(Position.Relative);
         message.style.width.set(96, Unit.Percent);
-        message.style.height.set(estimateMessageHeight(messageText, widthPercent), Unit.Pixel);
+        message.style.height.set(StyleKeyword.Auto);
+        message.style.flexShrink.set(0);
+        message.setRichTextEnabled(true);
         message.setFontSize(14);
         message.setTextAlign(TextAnchor.UpperLeft);
         message.setTextWrap(true);
@@ -85,20 +93,6 @@ public class NewPlayerInfoOverlay extends OZUIElement {
             AdminUtilsPlayerPluginSettings.setNewPlayerInfoVisible(event.getPlayer(), false);
             close(event.getPlayer());
         }), 58));
-    }
-
-    static int estimateMessageHeight(String messageText, int widthPercent) {
-        return lineCount(messageText, widthPercent) * 20;
-    }
-
-    private static int lineCount(String messageText, int widthPercent) {
-        int charactersPerLine = Math.max(16, (int) (widthPercent * 2.2));
-        int lineCount = 0;
-        String plainText = (messageText == null ? "" : messageText).replaceAll("<[^>]+>", "");
-        for (String line : plainText.split("\\R", -1)) {
-            lineCount += Math.max(1, (line.length() + charactersPerLine - 1) / charactersPerLine);
-        }
-        return Math.max(1, lineCount);
     }
 
     private UIElement button(AdvancedButton button, int widthPercent) {

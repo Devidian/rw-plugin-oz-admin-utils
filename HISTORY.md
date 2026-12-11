@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## [0.17.2] - 2026-12-11 | Player information layout
+
+- Fix long player information with mixed Rich Text font sizes so its final lines remain accessible. Preserve the full configured text when editing.
+
 ## [0.17.1] - 2026-12-01 | Rising World 0.9.4
 
 - Build for Rising World Plugin API 0.9.4.
