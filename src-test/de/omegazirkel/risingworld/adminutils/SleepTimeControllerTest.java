@@ -30,6 +30,17 @@ public class SleepTimeControllerTest {
         assertEquals(0, SleepTimeController.minutesToWakeUp(dawn.plusMinutes(1), 2, 2));
     }
 
+    @Test
+    public void startsTheNightAtTheNativeSeasonalBoundary() {
+        for (int day : new int[] {2, 34, 65, 96}) {
+            GameDate midnight = GameDate.of(1, day, 0, 0);
+            GameDate nightfall = midnight.plusMinutes(midnight.getSeason().getNightfallTime());
+            assertEquals(0, SleepTimeController.minutesUntilWakeUp(nightfall.plusMinutes(-1)));
+            GameDate nextDay = midnight.plusMinutes(GameDate.MINUTES_PER_DAY);
+            assertWakeUp(nightfall, nextDay.plusMinutes(nextDay.getSeason().getWakeUpTime()));
+        }
+    }
+
     private static void assertWakeUp(GameDate night, GameDate wakeUp) {
         int minutes = SleepTimeController.minutesToWakeUp(night, 4, 2);
         assertEquals(wakeUp, night.plusMinutes(minutes));

@@ -4,6 +4,7 @@ import de.omegazirkel.risingworld.AdminUtils;
 import de.omegazirkel.risingworld.tools.I18n;
 import de.omegazirkel.risingworld.tools.ui.BasePlayerPluginSettingsPanel;
 import de.omegazirkel.risingworld.tools.ui.OZUIElement;
+import de.omegazirkel.risingworld.tools.ui.InventoryOverlayPanel;
 import de.omegazirkel.risingworld.tools.ui.PlayerPluginSettings;
 import de.omegazirkel.risingworld.tools.ui.PluginShortcutVisibility;
 import net.risingworld.api.objects.Player;
@@ -29,7 +30,7 @@ public class AdminUtilsPlayerPluginSettings extends PlayerPluginSettings {
             @Override
             protected void redrawContent() {
                 flexWrapper.removeAllChilds();
-                flexWrapper.addChild(booleanSetting(uiPlayer, shortcutKey(), "tc.label.adminutils.shortcut"));
+                flexWrapper.addChild(booleanSetting(uiPlayer, shortcutKey(), "tc.label.adminutils.shortcut", false));
                 flexWrapper.addChild(booleanSetting(uiPlayer, NEW_PLAYER_INFO_VISIBLE_KEY,
                         "tc.label.new.player.info.visible"));
                 flexWrapper.addChild(booleanSetting(uiPlayer, RELEASE_MOUNT_ON_OWN_PROPERTY_KEY,
@@ -51,6 +52,7 @@ public class AdminUtilsPlayerPluginSettings extends PlayerPluginSettings {
                 element.addChild(switchButtons(uiPlayer, visible, event -> {
                     if (AdminUtils.ps != null) {
                         AdminUtils.ps.setBoolean(uiPlayer.getDbID(), key, !visible);
+                        if (shortcutKey().equals(key)) InventoryOverlayPanel.refreshAllVisible();
                     }
                     redrawContent();
                 }));
@@ -61,8 +63,8 @@ public class AdminUtilsPlayerPluginSettings extends PlayerPluginSettings {
     }
 
     public static boolean shortcutVisible(Player player) {
-        return AdminUtils.ps == null
-                || AdminUtils.ps.getBoolean(player.getDbID(), shortcutKey()).orElse(true);
+        return player != null && AdminUtils.ps != null
+                && AdminUtils.ps.getBoolean(player.getDbID(), shortcutKey()).orElse(false);
     }
 
     public static boolean newPlayerInfoVisible(Player player) {

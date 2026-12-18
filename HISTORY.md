@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+## [0.18.0] - 2026-12-18
+
+- Sleep follows seasonal nightfall. Unchanged satellite images are no longer captured every minute. The admin shortcut is hidden by default.
+- The satellite index adds two compatible timestamp columns. Set satelliteRefreshIntervalSeconds to 60 to opt back into periodic refresh. The default is 0. Live position and area exports now use double precision.
+- Requires Rising World 0.9.4.5 and OZ Tools 0.37.0.
+
 ## [0.17.2] - 2026-12-11 | Player information layout
 
 - Fix long player information with mixed Rich Text font sizes so its final lines remain accessible. Preserve the full configured text when editing.

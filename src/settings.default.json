@@ -99,6 +99,7 @@
     "mapSourceCleanupEnabled": false,
     "mapRendererAckToken": "",
     "maxRenderWorldResolution": 256,
+    "satelliteRefreshIntervalSeconds": 0,
     "livePlayerPositionIntervalSeconds": 1,
     "nativeMapUrl": "",
     "nativeAdminUid": "",

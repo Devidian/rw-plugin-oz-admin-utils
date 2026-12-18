@@ -16,7 +16,7 @@ public final class SleepTimeController {
 
     public static int minutesUntilWakeUp(GameDate now) {
         int minutes = now.getTimeOfDay();
-        if (minutes >= GameDate.SUNSET_START) {
+        if (minutes >= now.getSeason().getNightfallTime()) {
             int untilMidnight = GameDate.MINUTES_PER_DAY - minutes;
             return untilMidnight + now.plusMinutes(untilMidnight).getSeason().getWakeUpTime();
         }

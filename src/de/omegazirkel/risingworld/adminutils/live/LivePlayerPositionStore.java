@@ -48,9 +48,9 @@ public final class LivePlayerPositionStore {
             for (LivePlayerPosition position : positions) {
                 upsert.setString(1, position.uid());
                 upsert.setString(2, position.name());
-                upsert.setFloat(3, position.x());
-                upsert.setFloat(4, position.y());
-                upsert.setFloat(5, position.z());
+                upsert.setDouble(3, position.x());
+                upsert.setDouble(4, position.y());
+                upsert.setDouble(5, position.z());
                 upsert.setLong(6, position.updatedAtMs());
                 upsert.addBatch();
             }
@@ -73,9 +73,9 @@ public final class LivePlayerPositionStore {
                 positions.put(result.getString("uid"), new LivePlayerPosition(
                         result.getString("uid"),
                         result.getString("name"),
-                        result.getFloat("pos_x"),
-                        result.getFloat("pos_y"),
-                        result.getFloat("pos_z"),
+                        result.getDouble("pos_x"),
+                        result.getDouble("pos_y"),
+                        result.getDouble("pos_z"),
                         result.getLong("updated_at_ms")));
             }
         }

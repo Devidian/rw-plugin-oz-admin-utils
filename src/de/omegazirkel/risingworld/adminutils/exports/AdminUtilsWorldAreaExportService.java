@@ -6,7 +6,7 @@ import java.util.Comparator;
 import java.util.List;
 
 import net.risingworld.api.objects.Area;
-import net.risingworld.api.utils.Vector3f;
+import net.risingworld.api.utils.Vector3d;
 
 public final class AdminUtilsWorldAreaExportService {
     private static final int SCHEMA_VERSION = 1;
@@ -34,12 +34,12 @@ public final class AdminUtilsWorldAreaExportService {
                         area.getName(),
                         area.getPriority(),
                         area.getDefaultPermission(),
-                        vector(area.getStartPosition()),
-                        vector(area.getEndPosition())))
+                        vector(area.getStartPosition64()),
+                        vector(area.getEndPosition64())))
                 .toList(), lastChange);
     }
 
-    private static Vector3Export vector(Vector3f vector) {
+    private static Vector3Export vector(Vector3d vector) {
         return new Vector3Export(vector.x, vector.y, vector.z);
     }
 }

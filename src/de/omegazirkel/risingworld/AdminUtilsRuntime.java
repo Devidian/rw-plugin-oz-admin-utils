@@ -106,6 +106,7 @@ import net.risingworld.api.utils.Quaternion;
 import net.risingworld.api.utils.SpawnPointType;
 import net.risingworld.api.utils.Vector3i;
 import net.risingworld.api.utils.Utils.ChunkUtils;
+import net.risingworld.api.utils.Vector3d;
 import net.risingworld.api.utils.Vector3f;
 
 class AdminUtilsRuntime extends Plugin {
@@ -756,13 +757,19 @@ class AdminUtilsRuntime extends Plugin {
 			if (!s.allowRenderWorld) return;
 			for (Player player : Server.getAllPlayers()) {
 				if (!canCaptureSatellite(player)) continue;
-				Vector3f cameraPosition = player.getViewPosition();
+				Vector3d cameraPosition = player.getViewPosition64();
 				if (cameraPosition == null) continue;
 				int resolution = s.maxRenderWorldResolution;
 				capture.captureIfChanged(player, ChunkUtils.getChunkPosition(cameraPosition), resolution,
+						s.satelliteRefreshIntervalSeconds * 1000L,
 						() -> s.maxRenderWorldResolution == resolution && canCaptureSatellite(player));
 			}
 		});
+	}
+
+	protected void invalidateSatelliteChunk(int x, int z, net.risingworld.api.events.Cancellable event) {
+		SatelliteCaptureService capture = satelliteCaptureService;
+		if (capture != null && !event.isCancelled()) capture.invalidate(x, z);
 	}
 
 	private boolean canCaptureSatellite(Player player) {
@@ -874,7 +881,7 @@ class AdminUtilsRuntime extends Plugin {
 		GameDate now = Server.getGameDate();
 		if (toState == State.Sleeping && SleepTimeController.minutesUntilWakeUp(now) == 0) {
 			player.sendTextMessage(t().get("tc.sleep.daytime", player)
-					.replace("PH_SUNSET", "%02d:%02d".formatted(GameDate.SUNSET_START / 60, GameDate.SUNSET_START % 60))
+					.replace("PH_SUNSET", "%02d:%02d".formatted(now.getSeason().getNightfallHour(), now.getSeason().getNightfallMinute()))
 					.replace("PH_WAKE_UP", "%02d:%02d".formatted(now.getSeason().getWakeUpHour(), now.getSeason().getWakeUpMinute())));
 			return;
 		}
@@ -1118,7 +1125,7 @@ class AdminUtilsRuntime extends Plugin {
 		// we only want to protect player damage
 		if (cause != Cause.HitByPlayer && cause != Cause.ShotByPlayer)
 			return;
-		Vector3i chunkPos = ChunkUtils.getChunkPosition(npc.getPosition());
+		Vector3i chunkPos = ChunkUtils.getChunkPosition(npc.getPosition64());
 		Area vArea = AreaUtils.getVirtualAreaFromChunkVector(chunkPos);
 		Area area = AreaUtils.isAreaIntersecting(vArea);
 		// we only check in areas not in the public world
@@ -1151,7 +1158,7 @@ class AdminUtilsRuntime extends Plugin {
 		// we only want to check for animals
 		if (!isAnimal)
 			return;
-		Vector3i chunkPos = ChunkUtils.getChunkPosition(npc.getPosition());
+		Vector3i chunkPos = ChunkUtils.getChunkPosition(npc.getPosition64());
 		Area vArea = AreaUtils.getVirtualAreaFromChunkVector(chunkPos);
 		Area area = AreaUtils.isAreaIntersecting(vArea);
 		// we only check in areas not in the public world
@@ -1176,7 +1183,7 @@ class AdminUtilsRuntime extends Plugin {
 		Player player = event.getPlayer();
 		if (npc == null || player == null) return;
 		Area area = AreaUtils.isAreaIntersecting(AreaUtils.getVirtualAreaFromChunkVector(
-				ChunkUtils.getChunkPosition(npc.getPosition())));
+				ChunkUtils.getChunkPosition(npc.getPosition64())));
 		if (area == null || Boolean.TRUE.equals(player.getPermissionValue("general_pickupitems", true))) return;
 		event.setCancelled(true);
 		punishProtectedNpcTheft(player, npc);

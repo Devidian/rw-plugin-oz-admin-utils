@@ -10,7 +10,7 @@ import de.omegazirkel.risingworld.AdminUtils;
 import de.omegazirkel.risingworld.tools.OZLogger;
 import net.risingworld.api.Server;
 import net.risingworld.api.objects.Player;
-import net.risingworld.api.utils.Vector3f;
+import net.risingworld.api.utils.Vector3d;
 
 public final class LivePlayerPositionCapture {
     private final AdminUtils plugin;
@@ -66,7 +66,7 @@ public final class LivePlayerPositionCapture {
     }
 
     private static LivePlayerPosition position(Player player, long now) {
-        Vector3f position = player.getPosition();
+        Vector3d position = player.getPosition64();
         return new LivePlayerPosition(
                 player.getUID(), player.getName(), position.x, position.y, position.z, now);
     }

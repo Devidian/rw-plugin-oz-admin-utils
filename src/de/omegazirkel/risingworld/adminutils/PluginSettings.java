@@ -66,6 +66,7 @@ public class PluginSettings {
 	public String mapRendererAckToken = "";
 	public boolean allowRenderWorld = false;
 	public int maxRenderWorldResolution = 256;
+	public int satelliteRefreshIntervalSeconds = 0;
 
 	// Future native route exposure
 	public boolean exposeMapData = true;
@@ -171,6 +172,8 @@ public class PluginSettings {
 			allowRenderWorld = settings.getProperty("allowRenderWorld", "false").contentEquals("true");
 			maxRenderWorldResolution = clampRenderWorldResolution(
 					Integer.parseInt(settings.getProperty("maxRenderWorldResolution", "256")));
+			satelliteRefreshIntervalSeconds = Math.max(0,
+					Integer.parseInt(settings.getProperty("satelliteRefreshIntervalSeconds", "0")));
 			exposeMapData = settings.getProperty("exposeMapData", "true").contentEquals("true");
 			exposePlayerData = settings.getProperty("exposePlayerData", "true").contentEquals("true");
 			exposeServerConfig = settings.getProperty("exposeServerConfig", "true").contentEquals("true");
@@ -308,6 +311,9 @@ public class PluginSettings {
 				entry("maxRenderWorldResolution", "Satellite image resolution",
 						"Capture size in pixels. Supported values are 64, 128, 256, 512 and 1024.",
 						maxRenderWorldResolution, "256", AdminSettingsType.INTEGER),
+				entry("satelliteRefreshIntervalSeconds", "Periodic satellite refresh in seconds",
+						"Refresh existing satellite tiles without a detected edit. Zero disables periodic refresh.",
+						satelliteRefreshIntervalSeconds, "0", AdminSettingsType.INTEGER),
 				AdminSettingsEntry.group("exportRoutes", "Export routes",
 						"Future native route exposure flags for external manager services."),
 				entry("exposeMapData", "Expose map data",

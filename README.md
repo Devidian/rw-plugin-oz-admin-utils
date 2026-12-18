@@ -1,8 +1,10 @@
 # Server administration utilities plugin for rising world
 
+Requires Rising World 0.9.4.5 and OZ Tools 0.37.0. Sleep follows seasonal nightfall. Unchanged satellite images are no longer captured every minute. The admin shortcut is hidden by default.
+
 Long player information now scrolls correctly with mixed Rich Text font sizes.
 
-**Build baseline:** JDK 25 (`--release 25`) and the bundled Rising World PluginAPI 0.9.4 JAR.
+**Build baseline:** JDK 25 (`--release 25`) and the bundled Rising World PluginAPI 0.9.4.5 JAR.
 
 Collection of utilities to help server admins to manage their servers (logging, anti griefer, etc)
 
@@ -247,7 +249,7 @@ Sleep restores only a speed still owned by its active session. Shutdown logs cac
 
 ## OZ Events integration
 
-Event reports use the optional OZ Events provider. Install OZ Tools 0.31.0 or later before installing this plugin.
+Event reports use the optional OZ Events provider. Install OZ Tools 0.37.0 or later before installing this plugin.
 Gameplay continues when OZ Events is absent. Legacy Discord event channel and thread settings in existing world settings files are ignored. Configure the event language, retention and
 optional Discord forwarding in OZ Events. Forwarding is disabled by default and
 legacy settings do not enable it. Discord Connect 0.25.2 or later provides the optional threaded transport.

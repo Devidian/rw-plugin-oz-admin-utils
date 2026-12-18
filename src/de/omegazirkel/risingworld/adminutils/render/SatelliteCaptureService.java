@@ -5,13 +5,14 @@ import de.omegazirkel.risingworld.tools.privacy.PlayerErasureService;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.sql.SQLException;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.function.BooleanSupplier;
 import javax.imageio.ImageIO;
 import net.risingworld.api.Internals;
 import net.risingworld.api.objects.Player;
 import net.risingworld.api.utils.Utils.ChunkUtils;
-import net.risingworld.api.utils.Vector3f;
+import net.risingworld.api.utils.Vector3d;
 import net.risingworld.api.utils.Vector3i;
 
 /** Captures a single client-rendered world chunk for the satellite tile store. */
@@ -21,12 +22,19 @@ public final class SatelliteCaptureService {
     private final RenderWorldService renderState;
     private final OZLogger logger;
     private final LandClaimFrameGuard frameGuard;
-    private final ConcurrentHashMap<Integer, PendingCapture> pendingPlayers = new ConcurrentHashMap<>();
+    private final Map<Integer, PendingCapture> pendingPlayers = new HashMap<>();
+    private final Map<ChunkKey, PendingCapture> pendingChunks = new HashMap<>();
 
+    private record ChunkKey(int x, int z) {}
     private static final class PendingCapture {
+        private final int playerId;
+        private final ChunkKey chunk;
         private final long requestedAt;
+        private boolean invalidated;
 
-        private PendingCapture(long requestedAt) {
+        private PendingCapture(int playerId, ChunkKey chunk, long requestedAt) {
+            this.playerId = playerId;
+            this.chunk = chunk;
             this.requestedAt = requestedAt;
         }
     }
@@ -39,31 +47,28 @@ public final class SatelliteCaptureService {
         this.frameGuard = frameGuard;
     }
 
-    public void captureIfChanged(Player player, Vector3i chunk, int resolution, BooleanSupplier eligible) {
+    public void captureIfChanged(Player player, Vector3i chunk, int resolution, long refreshInterval, BooleanSupplier eligible) {
         if (player == null || chunk == null) return;
         SatelliteImageStore.validateResolution(resolution);
         int playerId = player.getDbID();
         if (PlayerErasureService.isPending(playerId)) return;
         long now = System.currentTimeMillis();
-        PendingCapture request = new PendingCapture(now);
-        if (pendingPlayers.compute(playerId, (id, current) ->
-                current == null || now - current.requestedAt >= CAPTURE_TIMEOUT_MS ? request : current) != request) {
-            return;
-        }
+        PendingCapture request = new PendingCapture(playerId, new ChunkKey(chunk.x, chunk.z), now);
+        if (!reserve(request)) return;
         try {
-            if (!images.needsCapture(chunk.x, chunk.z, resolution)
-                    && !renderState.shouldCapture(playerId, chunk.x, chunk.z, now)) {
-                pendingPlayers.remove(playerId, request);
+            if (!images.needsCapture(chunk.x, chunk.z, resolution, now, refreshInterval,
+                    renderState.terrainChangedAt(chunk.x, chunk.z))) {
+                release(request);
                 return;
             }
             LandClaimFrameGuard.Snapshot snapshot = cameraInChunk(player, chunk) ? frameGuard.snapshot(player) : null;
             if (snapshot == null) {
-                pendingPlayers.remove(playerId, request);
+                release(request);
                 return;
             }
             Internals.renderImage(player, "world", "resolution=" + resolution + " chunks=0 format=png alpha=true", image -> {
                 try {
-                    if (pendingPlayers.get(playerId) != request || PlayerErasureService.isPending(playerId)
+                    if (!isCurrent(request) || PlayerErasureService.isPending(playerId)
                             || !eligible.getAsBoolean()
                             || !cameraInChunk(player, chunk)) return;
                     if (image == null) {
@@ -78,44 +83,89 @@ public final class SatelliteCaptureService {
                     var output = new ByteArrayOutputStream();
                     if (!ImageIO.write(image, "png", output)) throw new IOException("PNG encoder unavailable");
                     frameGuard.runIfCurrent(player, snapshot, () -> {
-                        if (pendingPlayers.get(playerId) != request || !eligible.getAsBoolean()) return;
-                        try {
-                            boolean stored = images.putImage(chunk.x, chunk.z, resolution, output.toByteArray());
-                            renderState.recordRender(playerId, chunk.x, chunk.z, request.requestedAt);
-                            if (stored) logger.info("Stored satellite image for chunk " + chunk.x + "," + chunk.z
-                                    + " at " + resolution + " px");
-                        } catch (IOException | SQLException ex) {
-                            throw new IllegalStateException(ex);
-                        }
+                        storeIfCurrent(request, resolution, output.toByteArray(), eligible);
                     });
                 } catch (IOException | RuntimeException ex) {
                     logger.warn("Failed to store satellite image for chunk " + chunk.x + "," + chunk.z
                             + ": " + ex.getMessage());
                 } finally {
-                    pendingPlayers.remove(playerId, request);
+                    release(request);
                 }
             });
         } catch (SQLException | RuntimeException ex) {
-            pendingPlayers.remove(playerId, request);
+            release(request);
             logger.warn("Failed to request satellite render for chunk " + chunk.x + "," + chunk.z
                     + ": " + ex.getMessage());
         }
     }
 
-    public boolean hasPendingCapture(int playerDbId) {
-        return pendingPlayers.containsKey(playerDbId);
+    private synchronized boolean reserve(PendingCapture request) {
+        PendingCapture playerCapture = pendingPlayers.get(request.playerId);
+        PendingCapture chunkCapture = pendingChunks.get(request.chunk);
+        if (isActive(playerCapture, request.requestedAt) || isActive(chunkCapture, request.requestedAt)) {
+            return false;
+        }
+        release(playerCapture);
+        release(chunkCapture);
+        pendingPlayers.put(request.playerId, request);
+        pendingChunks.put(request.chunk, request);
+        return true;
     }
 
-    public void cancel(int playerDbId) {
-        pendingPlayers.remove(playerDbId);
+    private static boolean isActive(PendingCapture pending, long now) {
+        return pending != null && now - pending.requestedAt < CAPTURE_TIMEOUT_MS;
     }
 
-    public void close() {
+    private synchronized void release(PendingCapture request) {
+        if (request == null) return;
+        pendingPlayers.remove(request.playerId, request);
+        pendingChunks.remove(request.chunk, request);
+    }
+
+    private synchronized boolean isCurrent(PendingCapture request) {
+        return pendingPlayers.get(request.playerId) == request
+                && !request.invalidated && isActive(request, System.currentTimeMillis());
+    }
+
+    private synchronized void storeIfCurrent(PendingCapture request, int resolution, byte[] png,
+            BooleanSupplier eligible) {
+        if (!isCurrent(request) || !eligible.getAsBoolean()) return;
+        ChunkKey chunk = request.chunk;
+        try {
+            if (images.putImage(chunk.x(), chunk.z(), resolution, png, request.requestedAt)) {
+                logger.info("Stored satellite image for chunk " + chunk.x() + "," + chunk.z()
+                        + " at " + resolution + " px");
+            }
+        } catch (IOException | SQLException ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+
+    public synchronized void invalidate(int x, int z) {
+        PendingCapture pending = pendingChunks.get(new ChunkKey(x, z));
+        if (pending != null) pending.invalidated = true;
+        try {
+            images.invalidate(x, z, System.currentTimeMillis());
+        } catch (SQLException ex) {
+            logger.warn("Failed to invalidate satellite image for chunk " + x + "," + z + ": " + ex.getMessage());
+        }
+    }
+
+    public synchronized boolean hasPendingCapture(int playerDbId) {
+        return isActive(pendingPlayers.get(playerDbId), System.currentTimeMillis());
+    }
+
+    public synchronized void cancel(int playerDbId) {
+        release(pendingPlayers.get(playerDbId));
+    }
+
+    public synchronized void close() {
         pendingPlayers.clear();
+        pendingChunks.clear();
     }
 
     private static boolean cameraInChunk(Player player, Vector3i expected) {
-        Vector3f view = player.getViewPosition();
+        Vector3d view = player.getViewPosition64();
         if (view == null) return false;
         Vector3i observed = ChunkUtils.getChunkPosition(view);
         return observed.x == expected.x && observed.z == expected.z;

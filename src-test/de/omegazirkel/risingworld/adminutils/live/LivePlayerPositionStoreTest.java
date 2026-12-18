@@ -36,6 +36,17 @@ public class LivePlayerPositionStoreTest {
     }
 
     @Test
+    public void preservesFractionsAtLargePositiveAndNegativeWorldCoordinates() throws Exception {
+        try (Connection connection = DriverManager.getConnection("jdbc:sqlite::memory:")) {
+            LivePlayerPositionStore store = new LivePlayerPositionStore(connection);
+            LivePlayerPosition position = new LivePlayerPosition(
+                    "large", "Large", 16_777_216.25, 30, -16_777_216.25, 100);
+            store.replace(List.of(position));
+            assertEquals(position, store.list().get("large"));
+        }
+    }
+
+    @Test
     public void erasePlayerRemovesOnlyRequestedPosition() throws Exception {
         try (Connection connection = DriverManager.getConnection("jdbc:sqlite::memory:")) {
             LivePlayerPositionStore store = new LivePlayerPositionStore(connection);
