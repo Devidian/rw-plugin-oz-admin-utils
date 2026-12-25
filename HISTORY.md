@@ -2,7 +2,7 @@
 
 <https://www.conventionalcommits.org/en/v1.0.0/>
 
-## Unreleased
+## [0.19.0] - 2026-12-25
 
 - Add the optional world-local map source provider with independent version-specific progress for terrain and satellite.
 
