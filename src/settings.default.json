@@ -97,6 +97,7 @@
     "mapGenChunkScanRadius": 0,
     "mapGenChunkCooldownSeconds": 60,
     "mapSourceCleanupEnabled": false,
+    "localMapDataConsumerEnabled": false,
     "mapRendererAckToken": "",
     "maxRenderWorldResolution": 256,
     "satelliteRefreshIntervalSeconds": 0,

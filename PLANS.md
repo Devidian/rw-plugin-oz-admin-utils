@@ -29,3 +29,5 @@ Discord event threads are available in the Development build; live event-destina
 ## Maintenance
 
 Sleep restores only a speed still owned by its active session. Shutdown logs cached prison write failures and continues other cleanup.
+
+Local renderer integration and runtime validation are tracked in [docs/active/map-data-provider.md](docs/active/map-data-provider.md).

@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Add the optional world-local map source provider with independent version-specific progress for terrain and satellite.
+
 ## [0.18.0] - 2026-12-18
 
 - Sleep follows seasonal nightfall. Unchanged satellite images are no longer captured every minute. The admin shortcut is hidden by default.

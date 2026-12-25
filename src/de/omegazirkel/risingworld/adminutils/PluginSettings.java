@@ -63,6 +63,7 @@ public class PluginSettings {
 	public int mapGenChunkScanRadius = 0;
 	public int mapGenChunkCooldownSeconds = 60;
 	public boolean mapSourceCleanupEnabled = false;
+	public boolean localMapDataConsumerEnabled = false;
 	public String mapRendererAckToken = "";
 	public boolean allowRenderWorld = false;
 	public int maxRenderWorldResolution = 256;
@@ -167,6 +168,7 @@ public class PluginSettings {
 					Integer.parseInt(settings.getProperty("mapGenChunkScanRadius", "0")));
 			mapGenChunkCooldownSeconds = Math.max(0,
 					Integer.parseInt(settings.getProperty("mapGenChunkCooldownSeconds", "60")));
+			localMapDataConsumerEnabled = settings.getProperty("localMapDataConsumerEnabled", "false").contentEquals("true");
 			mapSourceCleanupEnabled = settings.getProperty("mapSourceCleanupEnabled", "false").contentEquals("true");
 			mapRendererAckToken = settings.getProperty("mapRendererAckToken", "").trim();
 			allowRenderWorld = settings.getProperty("allowRenderWorld", "false").contentEquals("true");
@@ -301,6 +303,9 @@ public class PluginSettings {
 				entry("mapGenChunkCooldownSeconds", "Map chunk cooldown",
 						"Minimum seconds before the same chunk can trigger another capture.",
 						mapGenChunkCooldownSeconds, "60", AdminSettingsType.INTEGER),
+				entry("localMapDataConsumerEnabled", "Local map renderer source",
+						"Activates the local map provider and disables HTTP acknowledgements on plugin reload.",
+						localMapDataConsumerEnabled, "false", AdminSettingsType.BOOLEAN),
 				entry("mapSourceCleanupEnabled", "Clean up rendered map source",
 						"Deletes acknowledged terrain chunks seven days after their last scan.",
 						mapSourceCleanupEnabled, "false", AdminSettingsType.BOOLEAN),

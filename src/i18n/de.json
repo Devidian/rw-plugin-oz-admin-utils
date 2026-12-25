@@ -493,8 +493,12 @@
         "desc": "Erfasst einen quadratischen Chunk-Radius um den verlassenen Chunk; erlaubter Bereich ist 0 bis 5.",
         "label": "Chunk-Scanradius"
       },
+      "localmapdataconsumerenabled": {
+        "desc": "Aktiviert beim Neuladen die lokale Datenquelle und deaktiviert HTTP-Bestätigungen.",
+        "label": "Datenquelle für lokalen Kartenrenderer"
+      },
       "mapsourcecleanupenabled": {
-        "desc": "Löscht bestätigte Oberflächendaten frühestens sieben Tage nach dem letzten Scan. Erfordert ein konfiguriertes Renderer-Bestätigungstoken.",
+        "desc": "Löscht bestätigte Geländedaten frühestens sieben Tage nach ihrem letzten Scan. HTTP-Bestätigungen erfordern ein konfiguriertes Token.",
         "label": "Gerenderte Oberflächendaten bereinigen"
       },
       "mapsource": {

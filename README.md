@@ -124,7 +124,7 @@ checks still apply independently to every chunk.
 These settings are available through the Admin Utils admin settings UI.
 
 Source records are stored in the world-scoped Admin Utils SQLite database for
-an external backend renderer. Admin Utils does not generate PNG map tiles or a
+the active renderer. Admin Utils does not generate PNG map tiles or a
 tile pyramid. A successful database insert/update writes the debug-level log
 `chunk <x> <z> updated in <ms>ms`.
 
@@ -146,6 +146,22 @@ If that volume is lost, chunks older than the retention window cannot be
 reconstructed until players visit them again. Deleting rows frees SQLite pages
 for reuse, limiting future file growth; physical file size may remain high.
 The token and cleanup switch are optional for normal plugin and renderer operation.
+
+### Local renderer
+
+Set `localMapDataConsumerEnabled` to `true` in the world settings and reload
+the plugins with the matching OZ Tools build (0.42.0 with `MapDataBridge`).
+The default is `false`. Local mode enables the in-process provider and
+disables the HTTP acknowledgement route. Existing HTTP reads remain
+available under the existing exposure settings.
+
+Local terrain and satellite acknowledgements persist separately from external
+ingestion state. Terrain cleanup, when enabled, uses acknowledgements from the
+selected consumer. Local mode needs no acknowledgement token. On switching
+modes, the newly selected renderer can process only retained sources and new
+captures. Keep cleanup off during transitions that require a full rebuild
+from source data. See the [bridge integration status](docs/active/map-data-provider.md).
+
 
 Admin Utils also contains route-ready export DTOs/services for native
 plugin routes. Prepared exports cover map source chunks with `lastChange`

@@ -493,8 +493,12 @@
         "desc": "Captures a square radius of chunks around the departed chunk; allowed range is 0 to 5.",
         "label": "Map chunk scan radius"
       },
+      "localmapdataconsumerenabled": {
+        "desc": "Activates the local map provider and disables HTTP acknowledgements on plugin reload.",
+        "label": "Local map renderer source"
+      },
       "mapsourcecleanupenabled": {
-        "desc": "Deletes acknowledged surface data no sooner than seven days after its last scan. Requires a configured renderer acknowledgement token.",
+        "desc": "Deletes acknowledged surface data no sooner than seven days after its last scan. HTTP acknowledgements require a configured token.",
         "label": "Clean up rendered map source"
       },
       "mapsource": {

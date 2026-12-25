@@ -18,7 +18,9 @@ import de.omegazirkel.risingworld.adminutils.SleepTimeController;
 import de.omegazirkel.risingworld.adminutils.blueprint.BlueprintProvenanceStore;
 import de.omegazirkel.risingworld.adminutils.blueprint.BlueprintApiSupport;
 import de.omegazirkel.risingworld.adminutils.blueprint.BlueprintService;
+import de.omegazirkel.risingworld.adminutils.mapsource.LocalMapDataProvider;
 import de.omegazirkel.risingworld.adminutils.mapsource.MapChunkSourceStore;
+import de.omegazirkel.risingworld.tools.bridge.MapDataBridge;
 import de.omegazirkel.risingworld.adminutils.mapsource.MapChunkCleanupService;
 import de.omegazirkel.risingworld.adminutils.mapsource.RisingWorldMapChunkCapture;
 import de.omegazirkel.risingworld.adminutils.render.RenderWorldService;
@@ -141,6 +143,8 @@ class AdminUtilsRuntime extends Plugin {
 	private static PrisonIncarcerationService prisonIncarcerationService;
 	private static PrisonReleaseService prisonReleaseService;
 	private MapChunkSourceStore mapChunkSourceStore;
+	private boolean localMapConsumer;
+	private MapDataBridge.Registration mapDataRegistration;
 	private MapChunkCleanupService mapChunkCleanupService;
 	private MapChunkAcknowledgeRoute webserverMapAckRoute;
 	private RisingWorldMapChunkCapture mapChunkCapture;
@@ -206,6 +210,7 @@ class AdminUtilsRuntime extends Plugin {
 			s = PluginSettings.getInstance((AdminUtils) this);
 		t = I18n.getInstance(this);
 		s.initSettings();
+		localMapConsumer = s.localMapDataConsumerEnabled;
 		managerConsentRegistration = de.omegazirkel.risingworld.tools.ExternalDataConsent.registerPurpose(
 				de.omegazirkel.risingworld.tools.ExternalDataConsent.Purpose.MANAGER,
 				() -> de.omegazirkel.risingworld.OZTools.getSettings().webUseWebsockets
@@ -245,6 +250,7 @@ class AdminUtilsRuntime extends Plugin {
 		sqliteCon = SQLiteConnectionFactory.open(this);
 		initRenderWorldService();
 		registerWebserverExportRoutes();
+		registerLocalMapDataProvider();
 		try {
 			protectedNpcTheftStore = new ProtectedNpcTheftStore(sqliteCon);
 		} catch (SQLException ex) {
@@ -313,6 +319,10 @@ class AdminUtilsRuntime extends Plugin {
 	@Override
 	public void onDisable() {
 		sleepCallbacksEnabled = false;
+		if (mapDataRegistration != null) {
+			mapDataRegistration.close();
+			mapDataRegistration = null;
+		}
 		if (satelliteCaptureService != null) {
 			satelliteCaptureService.close();
 			satelliteCaptureService = null;
@@ -368,6 +378,14 @@ class AdminUtilsRuntime extends Plugin {
 				logger().warn("Failed to close map source database connection: " + ex.getMessage());
 			}
 		}
+		if (satelliteImageStore != null) {
+			try {
+				satelliteImageStore.close();
+			} catch (SQLException ex) {
+				logger().warn("Failed to close satellite database connection: " + ex.getMessage());
+			}
+			satelliteImageStore = null;
+		}
 		if (sqliteCon != null) {
 			try {
 				sqliteCon.close();
@@ -422,18 +440,42 @@ class AdminUtilsRuntime extends Plugin {
 		logger().info("Native Admin Utils info route registered at /" + WEBSERVER_INFO_ROUTE);
 	}
 
-	private void registerWebserverExportRoutes() {
+	private void initSatelliteImageStore() {
+		Connection connection = SQLiteConnectionFactory.open(this);
 		try {
-			satelliteImageStore = new SatelliteImageStore(sqliteCon, Path.of(getPath()));
+			satelliteImageStore = new SatelliteImageStore(connection, Path.of(getPath()));
 		} catch (SQLException ex) {
 			logger().warn("Failed to initialize satellite image store: " + ex.getMessage());
+			try {
+				connection.close();
+			} catch (SQLException closeEx) {
+				logger().warn("Failed to close unusable satellite database connection: " + closeEx.getMessage());
+			}
 		}
+	}
+
+	private void registerLocalMapDataProvider() {
+		if (!localMapConsumer) return;
+		if (mapChunkSourceStore == null || satelliteImageStore == null) {
+			logger().warn("Local map source provider unavailable: map stores did not initialize");
+			return;
+		}
+		try {
+			mapDataRegistration = MapDataBridge.register(
+					new LocalMapDataProvider(mapChunkSourceStore, satelliteImageStore), this::isMainThread);
+		} catch (IllegalStateException ex) {
+			logger().warn("Local map source provider unavailable: " + ex.getMessage());
+		}
+	}
+
+	private void registerWebserverExportRoutes() {
+		initSatelliteImageStore();
 		webserverMapRoute = NativeJsonExportRoute.publicMap(() -> s.exposeMapData, query ->
 				new AdminUtilsMapExportService(sqliteCon).exportMapData(
 						NativeJsonExportRoute.optionalNonNegativeLong(query, "lastChange"),
 						NativeJsonExportRoute.optionalBoundedInteger(query, "limit", 1, MAP_EXPORT_PAGE_SIZE),
 						NativeJsonExportRoute.optionalBoundedInteger(query, "offset", 0, Integer.MAX_VALUE)));
-		if (mapChunkSourceStore != null) {
+		if (!localMapConsumer && mapChunkSourceStore != null) {
 			webserverMapAckRoute = new MapChunkAcknowledgeRoute(() -> s.exposeMapData,
 					() -> s.mapRendererAckToken, mapChunkSourceStore);
 			registerWebserverHandler(WEBSERVER_MAP_ACK_ROUTE, webserverMapAckRoute);
@@ -648,8 +690,9 @@ class AdminUtilsRuntime extends Plugin {
 			mapSourceConnection = SQLiteConnectionFactory.open(this);
 			mapChunkSourceStore = new MapChunkSourceStore(mapSourceConnection);
 			mapChunkCapture = new RisingWorldMapChunkCapture((AdminUtils) this, mapChunkSourceStore);
-			mapChunkCleanupService = new MapChunkCleanupService(mapChunkSourceStore,
-					() -> s != null && s.mapSourceCleanupEnabled && s.mapRendererAckToken.length() >= 32,
+			mapChunkCleanupService = new MapChunkCleanupService(mapChunkSourceStore, localMapConsumer,
+					() -> s != null && s.mapSourceCleanupEnabled
+							&& (localMapConsumer || s.mapRendererAckToken.length() >= 32),
 					(count, bytes) -> logger().debug("Removed " + count
 							+ " acknowledged map source chunks; database page size: " + bytes + " bytes"),
 					ex -> logger().warn("Map source cleanup failed: " + ex.getMessage()));
