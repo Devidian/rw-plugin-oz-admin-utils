@@ -2,6 +2,11 @@
 
 <https://www.conventionalcommits.org/en/v1.0.0/>
 
+## [0.20.0] - 2026-12-26
+
+- Expose capture settings through the map setup assistant. New installations keep raw map export off.
+- Keep inferred native URLs separate from manual Manager sources.
+
 ## [0.19.0] - 2026-12-25
 
 - Add the optional world-local map source provider with independent version-specific progress for terrain and satellite.

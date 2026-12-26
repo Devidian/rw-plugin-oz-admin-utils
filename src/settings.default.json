@@ -140,7 +140,7 @@
   },
   "expose": {
     "nativeInfo": false,
-    "mapData": true,
+    "mapData": false,
     "playerData": true,
     "serverConfig": true,
     "worldAreas": true

@@ -317,7 +317,7 @@
       "maxrenderworldresolution": { "label": "Satellite image resolution", "desc": "Capture size in pixels. Supported values are 64, 128, 256, 512 and 1024." },
       "liveplayerpositionintervalseconds": { "label": "Live player position refresh interval", "desc": "Seconds between live player-position updates." },
       "enablewebservertestroute": { "label": "Enable webserver test route", "desc": "Enables the Admin Utils webserver test route." },
-      "exposenativeinfo": { "label": "Expose native information", "desc": "Allows Manager read access to native admin information." },
+      "exposenativeinfo": { "label": "Expose native information", "desc": "Legacy Manager integration for native admin information." },
       "nativemapurl": { "label": "Native map URL", "desc": "Base URL of this server's native map view." },
       "nativeadminuid": { "label": "Native admin UID", "desc": "Single UID with native admin access." },
       "nativeadmins": { "label": "Native administrators", "desc": "Administrators with native admin access." },
@@ -454,7 +454,7 @@
         "label": "Event logging"
       },
       "exposemapdata": {
-        "desc": "Allows native manager routes to read map data.",
+        "desc": "Publishes raw data for external renderers. Optional for local rendering.",
         "label": "Expose map data"
       },
       "exposeplayerdata": {
@@ -494,7 +494,7 @@
         "label": "Map chunk scan radius"
       },
       "localmapdataconsumerenabled": {
-        "desc": "Activates the local map provider and disables HTTP acknowledgements on plugin reload.",
+        "desc": "Transfers captured data internally. Reload disables HTTP acknowledgements.",
         "label": "Local map renderer source"
       },
       "mapsourcecleanupenabled": {

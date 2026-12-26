@@ -21,6 +21,7 @@ import de.omegazirkel.risingworld.adminutils.blueprint.BlueprintService;
 import de.omegazirkel.risingworld.adminutils.mapsource.LocalMapDataProvider;
 import de.omegazirkel.risingworld.adminutils.mapsource.MapChunkSourceStore;
 import de.omegazirkel.risingworld.tools.bridge.MapDataBridge;
+import de.omegazirkel.risingworld.tools.bridge.MapSetupBridge;
 import de.omegazirkel.risingworld.adminutils.mapsource.MapChunkCleanupService;
 import de.omegazirkel.risingworld.adminutils.mapsource.RisingWorldMapChunkCapture;
 import de.omegazirkel.risingworld.adminutils.render.RenderWorldService;
@@ -144,7 +145,8 @@ class AdminUtilsRuntime extends Plugin {
 	private static PrisonReleaseService prisonReleaseService;
 	private MapChunkSourceStore mapChunkSourceStore;
 	private boolean localMapConsumer;
-	private MapDataBridge.Registration mapDataRegistration;
+	private Runnable removeSetup = () -> {};
+    private MapDataBridge.Registration mapDataRegistration;
 	private MapChunkCleanupService mapChunkCleanupService;
 	private MapChunkAcknowledgeRoute webserverMapAckRoute;
 	private RisingWorldMapChunkCapture mapChunkCapture;
@@ -251,6 +253,18 @@ class AdminUtilsRuntime extends Plugin {
 		initRenderWorldService();
 		registerWebserverExportRoutes();
 		registerLocalMapDataProvider();
+        removeSetup = MapSetupBridge.register("admin", () -> java.util.Map.of(
+            "version", getDescription("version"),
+            "capture", Boolean.toString(s.enableMapGen),
+            "captureActive", Boolean.toString(s.enableMapGen && mapChunkCapture != null),
+            "provider", Boolean.toString(s.localMapDataConsumerEnabled),
+            "raw", Boolean.toString(s.exposeMapData),
+            "rawActive", Boolean.toString(s.exposeMapData && webserverMapRoute != null && OZTools.getSettings().webAllowRoutes),
+            "satellite", Boolean.toString(s.allowRenderWorld),
+            "admins", Boolean.toString(s.onlyAdminMapGen),
+            "radius", Integer.toString(s.mapGenChunkScanRadius),
+            "cleanup", Boolean.toString(s.mapSourceCleanupEnabled)),
+            (player, action) -> player.isAdmin() && s.configureMap(action));
 		try {
 			protectedNpcTheftStore = new ProtectedNpcTheftStore(sqliteCon);
 		} catch (SQLException ex) {
@@ -319,7 +333,8 @@ class AdminUtilsRuntime extends Plugin {
 	@Override
 	public void onDisable() {
 		sleepCallbacksEnabled = false;
-		if (mapDataRegistration != null) {
+		removeSetup.run();
+        if (mapDataRegistration != null) {
 			mapDataRegistration.close();
 			mapDataRegistration = null;
 		}
@@ -430,11 +445,13 @@ class AdminUtilsRuntime extends Plugin {
 	private void registerWebserverInfoRoute() {
 		webserverInfoRoute = new AdminUtilsInfoRoute(() -> {
 			if (!s.exposeNativeInfo) return null;
-			return AdminUtilsInfoExport.configured(s.nativeMapUrl, s.nativeAdminUid,
+			String manualUrl = s.nativeMapUrl;
+            return AdminUtilsInfoExport.configured(manualUrl.isBlank()
+                    ? MapSetupBridge.state("renderer").getOrDefault("managerUrl", "") : manualUrl, s.nativeAdminUid,
 					Arrays.stream(s.nativeAdmins.split(","))
 							.map(String::trim)
 							.filter(value -> !value.isEmpty())
-							.toList());
+							.toList(), manualUrl.isBlank());
 		});
 		registerWebserverHandler(WEBSERVER_INFO_ROUTE, webserverInfoRoute);
 		logger().info("Native Admin Utils info route registered at /" + WEBSERVER_INFO_ROUTE);

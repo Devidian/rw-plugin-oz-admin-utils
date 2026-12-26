@@ -8,8 +8,31 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import org.junit.Test;
+import de.omegazirkel.risingworld.tools.bridge.MapSetupBridge.Action;
 
 public class PluginSettingsTest {
+    @org.junit.Rule public org.junit.rules.TemporaryFolder temp = new org.junit.rules.TemporaryFolder();
+
+    @Test public void setupPreservesExistingCaptureAndRejectsUnrelatedActions() throws Exception {
+        Path path = temp.newFile("settings.world.json").toPath();
+        Files.writeString(path, """
+                {"general":{"mapGenChunkScanRadius":5,"mapSourceCleanupEnabled":true},
+                 "expose":{"mapData":true},"feature":{"mapGen":false}}
+                """);
+        var settings = PluginSettings.getInstance();
+        settings.initSettings(path.toString());
+        assertTrue(settings.configureMap(Action.CAPTURE));
+        assertTrue(settings.configureMap(Action.PROVIDER));
+        assertTrue(settings.configureMap(Action.PRIVATE));
+        assertFalse(settings.configureMap(Action.RENDER));
+        settings.initSettings(path.toString());
+        assertTrue(settings.enableMapGen);
+        assertTrue(settings.localMapDataConsumerEnabled);
+        assertTrue(settings.mapSourceCleanupEnabled);
+        assertFalse(settings.exposeMapData);
+        assertEquals(5, settings.mapGenChunkScanRadius);
+    }
+
     @Test
     public void mapGenChunkScanRadiusIsClampedToSupportedRange() {
         assertEquals(0, PluginSettings.clampMapGenChunkScanRadius(-1));

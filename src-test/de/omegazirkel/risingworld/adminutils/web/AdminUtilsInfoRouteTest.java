@@ -18,6 +18,12 @@ public class AdminUtilsInfoRouteTest {
                 AdminUtilsInfoRoute.successResponse(info));
     }
 
+    @Test public void inferredMapKeepsLegacyValidationAndIdentifiesAutomaticOrigin() {
+        var info = AdminUtilsInfoExport.configured("https://maps.example/", "1", List.of(), true);
+        assertEquals(Boolean.TRUE, info.automaticMap());
+        assertNull(AdminUtilsInfoExport.configured("https://maps.example/", "", List.of(), true));
+    }
+
     @Test
     public void refusesIncompleteOrUnsafeConfiguration() {
         assertNull(AdminUtilsInfoExport.configured("https://maps.example/", "not-a-steam-id", List.of()));

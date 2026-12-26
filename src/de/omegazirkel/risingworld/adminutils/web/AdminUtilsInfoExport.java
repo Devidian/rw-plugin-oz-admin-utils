@@ -13,7 +13,19 @@ public record AdminUtilsInfoExport(
         int schemaVersion,
         String mapUrl,
         String adminUid,
-        List<String> admins) {
+        List<String> admins,
+        Boolean automaticMap) {
+    public AdminUtilsInfoExport(int schemaVersion, String mapUrl, String adminUid, List<String> admins) {
+        this(schemaVersion, mapUrl, adminUid, admins, null);
+    }
+
+    public static AdminUtilsInfoExport configured(String mapUrl, String adminUid, Collection<String> admins,
+            boolean automatic) {
+        var info = configured(mapUrl, adminUid, admins);
+        return info == null || !automatic ? info
+                : new AdminUtilsInfoExport(1, info.mapUrl(), info.adminUid(), info.admins(), true);
+    }
+
     private static final BigInteger MAX_UNSIGNED_LONG = new BigInteger("18446744073709551615");
 
     public AdminUtilsInfoExport {

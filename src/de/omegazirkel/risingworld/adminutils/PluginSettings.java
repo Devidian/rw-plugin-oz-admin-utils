@@ -70,7 +70,7 @@ public class PluginSettings {
 	public int satelliteRefreshIntervalSeconds = 0;
 
 	// Future native route exposure
-	public boolean exposeMapData = true;
+	public volatile boolean exposeMapData = false;
 	public boolean exposePlayerData = true;
 	public boolean exposeServerConfig = true;
 	public boolean exposeWorldAreas = true;
@@ -131,7 +131,9 @@ public class PluginSettings {
 		return instance;
 	}
 
-	private PluginSettings() {
+	private Path loadedSettings;
+
+    private PluginSettings() {
 	}
 
 	public void initSettings() {
@@ -145,6 +147,7 @@ public class PluginSettings {
 			JsonSettingsFile.prepareWorldSettings(settingsFile);
 
 			Properties settings = loadSettings(settingsFile);
+            loadedSettings = settingsFile;
             eventLogs.load(settings::getProperty);
 			if (settings.isEmpty()) {
 				logger().warn(
@@ -322,7 +325,7 @@ public class PluginSettings {
 				AdminSettingsEntry.group("exportRoutes", "Export routes",
 						"Future native route exposure flags for external manager services."),
 				entry("exposeMapData", "Expose map data",
-						"Publishes terrain map data for standalone renderers without authentication.", exposeMapData, "true",
+						"Publishes terrain map data for standalone renderers without authentication.", exposeMapData, "false",
 						AdminSettingsType.BOOLEAN),
 				entry("exposePlayerData", "Expose player data",
 						"Enables the future Admin Utils player-data export route.", exposePlayerData, "true",
@@ -448,7 +451,34 @@ public class PluginSettings {
 				newValue -> SettingsFileEditor.writeValue(settingsPath(), JsonSettingsFile.canonicalPath(key), newValue));
 	}
 
-	private Path settingsPath() {
+	public boolean configureMap(de.omegazirkel.risingworld.tools.bridge.MapSetupBridge.Action action) {
+        String key = switch (action) {
+            case CAPTURE -> "enableMapGen";
+            case PROVIDER -> "localMapDataConsumerEnabled";
+            case SATELLITE -> "allowRenderWorld";
+            case PRIVATE -> "exposeMapData";
+            default -> null;
+        };
+        Path path = loadedSettings;
+        if (key == null || path == null) return false;
+        try {
+            String target = JsonSettingsFile.loadFlat(path).containsKey(key) ? key : JsonSettingsFile.canonicalPath(key);
+            if (!SettingsFileEditor.writeValue(path, target, Boolean.toString(!key.equals("exposeMapData")))) return false;
+        } catch (IOException failure) {
+            logger().error("Cannot read map settings: " + failure);
+            return false;
+        }
+        initSettings(path.toString());
+        return switch (action) {
+            case CAPTURE -> enableMapGen;
+            case PROVIDER -> localMapDataConsumerEnabled;
+            case SATELLITE -> allowRenderWorld;
+            case PRIVATE -> !exposeMapData;
+            default -> false;
+        };
+    }
+
+    private Path settingsPath() {
 		return JsonSettingsFile.worldSettingsFile(plugin.getPath() != null ? plugin.getPath() : ".");
 	}
 

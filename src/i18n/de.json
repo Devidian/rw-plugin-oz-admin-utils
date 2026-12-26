@@ -317,7 +317,7 @@
       "maxrenderworldresolution": { "label": "Auflösung der Satellitenbilder", "desc": "Bildgröße in Pixeln. Unterstützt werden 64, 128, 256, 512 und 1024." },
       "liveplayerpositionintervalseconds": { "label": "Aktualisierungsintervall für Live-Spielerpositionen", "desc": "Sekunden zwischen Aktualisierungen der Live-Spielerpositionen." },
       "enablewebservertestroute": { "label": "Webserver-Testroute aktivieren", "desc": "Aktiviert die Admin-Utils-Webserver-Testroute." },
-      "exposenativeinfo": { "label": "Native Informationen bereitstellen", "desc": "Erlaubt dem Manager lesenden Zugriff auf native Admin-Informationen." },
+      "exposenativeinfo": { "label": "Native Informationen bereitstellen", "desc": "Bisherige Manager-Integration für native Admin-Informationen." },
       "nativemapurl": { "label": "Native Karten-URL", "desc": "Basis-URL der servereigenen Kartenansicht." },
       "nativeadminuid": { "label": "Native Admin-UID", "desc": "Einzelne UID mit Zugriff auf native Admin-Funktionen." },
       "nativeadmins": { "label": "Native Administratoren", "desc": "Administratoren mit Zugriff auf native Admin-Funktionen." },
@@ -454,7 +454,7 @@
         "label": "Ereignisprotokollierung"
       },
       "exposemapdata": {
-        "desc": "Erlaubt nativen Manager-Routen Lesezugriff auf Kartendaten.",
+        "desc": "Veröffentlicht Rohdaten für externe Renderer. Lokal nicht erforderlich.",
         "label": "Kartendaten bereitstellen"
       },
       "exposeplayerdata": {
@@ -494,7 +494,7 @@
         "label": "Chunk-Scanradius"
       },
       "localmapdataconsumerenabled": {
-        "desc": "Aktiviert beim Neuladen die lokale Datenquelle und deaktiviert HTTP-Bestätigungen.",
+        "desc": "Übergibt erfasste Daten intern an den Renderer. Nach Reload entfallen HTTP-Bestätigungen.",
         "label": "Datenquelle für lokalen Kartenrenderer"
       },
       "mapsourcecleanupenabled": {

@@ -27,3 +27,7 @@ Admin Utils owns capture, source versions and cleanup.
 ## See also
 
 See the [repository index](../README.md) for lifecycle, build and cross-repository dependencies.
+
+MapSetupBridge exposes owner-validated capture, local provider, satellite and raw export controls. Local ownership changes require reload.
+
+The optional legacy info route marks inferred URLs as automaticMap to preserve the stored manual Manager source.

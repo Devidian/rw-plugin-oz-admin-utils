@@ -1,5 +1,7 @@
 # PLANS.md
 
+- [ ] Expose capture settings through the map setup assistant. New installations keep raw map export off. Verify Development reload, privacy and migration before release.
+
 - [x] Keep configured administrative Discord events with DBID-only player labels after declined Discord consent.
 - [ ] Verify event destinations, recipient access and retention with an administrator on Development.
 
